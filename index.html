@@ -1161,109 +1161,177 @@
     });
   }
 
+  function dibujarTextoAjustado(ctx, texto, x, y, maxWidth, fontSize, weight, align) {
+    ctx.save();
+    ctx.textAlign = align || "left";
+    var size = fontSize;
+    ctx.font = (weight ? weight + " " : "") + size + "px Segoe UI, sans-serif";
+    while (size > 11 && ctx.measureText(texto).width > maxWidth) {
+      size -= 1;
+      ctx.font = (weight ? weight + " " : "") + size + "px Segoe UI, sans-serif";
+    }
+    ctx.fillText(texto, x, y);
+    ctx.restore();
+    return size;
+  }
+
+  function envolverTexto(ctx, texto, maxWidth, fontSize, weight) {
+    ctx.save();
+    ctx.font = (weight ? weight + " " : "") + fontSize + "px Segoe UI, sans-serif";
+    var palabras = String(texto || "").split(/\s+/);
+    var lineas = [];
+    var actual = "";
+    for (var i = 0; i < palabras.length; i++) {
+      var prueba = actual ? (actual + " " + palabras[i]) : palabras[i];
+      if (ctx.measureText(prueba).width <= maxWidth || !actual) {
+        actual = prueba;
+      } else {
+        lineas.push(actual);
+        actual = palabras[i];
+      }
+    }
+    if (actual) lineas.push(actual);
+    ctx.restore();
+    return lineas;
+  }
+
   function dibujarResumenEstadoPagos(datos) {
     var canvas = document.getElementById("canvasResumenPagos");
     var meses = datos.meses || [];
     var filas = datos.filas || [];
-    var cols = meses.length;
+    var cols = Math.max(meses.length, 1);
 
-    var width = Math.max(780, 220 + cols * 92);
+    // Ancho base generoso para que títulos y tarjetas no se recorten
+    var deptColW = 145;
+    var minCellW = 92;
+    var outerPad = 24;
+    var innerPad = 32;
+    var contentW = Math.max(700, deptColW + cols * minCellW);
+    var width = contentW + (outerPad + innerPad) * 2;
+    var cardAreaX = outerPad + innerPad;
+    var cardAreaW = width - cardAreaX * 2;
+
+    // Medir altura dinámica del encabezado y tarjetas
+    var probe = document.createElement("canvas").getContext("2d");
+    var cardGap = 24;
+    var cardW = (cardAreaW - cardGap) / 2;
+    var cardInnerW = cardW - 44;
+
+    var titleCard1 = envolverTexto(probe, "FONDO DISPONIBLE DEL EDIFICIO", cardInnerW, 16, "bold");
+    var titleCard2 = envolverTexto(probe, "DEUDA TOTAL ACUMULADA DEL EDIFICIO", cardInnerW, 16, "bold");
+    var subCard2 = envolverTexto(probe, "Por Propietarios con cuotas de Mantenimiento pendientes de pago", cardInnerW, 14, "italic");
+
+    var maxTitleLines = Math.max(titleCard1.length, titleCard2.length, 1);
+    var cardTop = 152;
+    var montoFont = 34;
+    var cardH = 22 + maxTitleLines * 21 + 14 + montoFont + 10 + Math.max(subCard2.length, 1) * 18 + 18;
+
+    var secLabelY = cardTop + cardH + 34;
+    var tableX = cardAreaX;
+    var tableY = secLabelY + 18;
+    var headerRowH = 48;
     var rowH = 68;
-    var headerH = 335;
-    var footerH = 110;
-    var height = headerH + 48 + Math.max(filas.length, 1) * rowH + footerH;
+    var cellW = (cardAreaW - deptColW) / cols;
+
+    var tableBottom = tableY + headerRowH + Math.max(filas.length, 1) * rowH;
+    var footerTop = tableBottom + 24;
+    var footerH = 104;
+    var height = footerTop + footerH + outerPad;
 
     canvas.width = width;
     canvas.height = height;
     var ctx = canvas.getContext("2d");
 
+    // Fondo general
     ctx.fillStyle = "#f2f4f7";
     ctx.fillRect(0, 0, width, height);
 
+    // Tarjeta contenedora
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(24, 24, width - 48, height - 48);
+    ctx.fillRect(outerPad, outerPad, width - outerPad * 2, height - outerPad * 2);
 
-    // Ícono edificio + título
+    // Ícono edificio
     ctx.fillStyle = "#dbeafe";
-    ctx.fillRect(56, 56, 58, 58);
+    ctx.fillRect(cardAreaX, 56, 58, 58);
     ctx.strokeStyle = "#1d4ed8";
     ctx.lineWidth = 2;
-    ctx.strokeRect(70, 68, 30, 34);
+    ctx.strokeRect(cardAreaX + 14, 68, 30, 34);
 
+    // Título y subtítulo ajustados sin corte
+    var textX = cardAreaX + 76;
+    var textMaxW = cardAreaW - 76;
     ctx.fillStyle = "#111827";
-    ctx.font = "bold 28px Segoe UI, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("RESUMEN DE ESTADO DE PAGOS - EDIFICIO SUCRE 774", 132, 84);
+    dibujarTextoAjustado(ctx, "RESUMEN DE ESTADO DE PAGOS - EDIFICIO SUCRE 774", textX, 83, textMaxW, 26, "bold", "left");
 
     ctx.fillStyle = "#6b7280";
-    ctx.font = "19px Segoe UI, sans-serif";
-    ctx.fillText("Visualización mensual desde el mes con deuda (" + (datos.rangoTexto || "") + ")", 132, 114);
+    var subTexto = "Visualización mensual desde el mes con deuda (" + (datos.rangoTexto || "") + ")";
+    dibujarTextoAjustado(ctx, subTexto, textX, 114, textMaxW, 18, "", "left");
 
-    // Tarjetas superiores
-    var cardGap = 24;
-    var cardW = (width - 112 - cardGap) / 2;
-    var cardH = 136;
-
+    // Tarjeta 1: Fondo disponible
     ctx.fillStyle = "#0f355e";
-    ctx.fillRect(56, 148, cardW, cardH);
+    ctx.fillRect(cardAreaX, cardTop, cardW, cardH);
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "bold 16px Segoe UI, sans-serif";
-    ctx.fillText("FONDO DISPONIBLE DEL EDIFICIO", 80, 188);
+    ctx.textAlign = "left";
+    titleCard1.forEach(function(ln, i) {
+      ctx.fillText(ln, cardAreaX + 22, cardTop + 34 + i * 21);
+    });
+    var montoY = cardTop + 22 + maxTitleLines * 21 + 14 + montoFont;
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 36px Segoe UI, sans-serif";
-    ctx.fillText("S/. " + Number(datos.fondoDisponible || 0).toFixed(2), 80, 246);
+    dibujarTextoAjustado(ctx, "S/. " + Number(datos.fondoDisponible || 0).toFixed(2), cardAreaX + 22, montoY, cardInnerW, montoFont, "bold", "left");
 
-    var xCard2 = 56 + cardW + cardGap;
+    // Tarjeta 2: Deuda total
+    var xCard2 = cardAreaX + cardW + cardGap;
     ctx.fillStyle = "#6b1515";
-    ctx.fillRect(xCard2, 148, cardW, cardH);
+    ctx.fillRect(xCard2, cardTop, cardW, cardH);
     ctx.fillStyle = "#fca5a5";
     ctx.font = "bold 16px Segoe UI, sans-serif";
-    ctx.fillText("DEUDA TOTAL ACUMULADA DEL EDIFICIO", xCard2 + 24, 188);
+    titleCard2.forEach(function(ln, i) {
+      ctx.fillText(ln, xCard2 + 22, cardTop + 34 + i * 21);
+    });
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 36px Segoe UI, sans-serif";
-    ctx.fillText("S/. " + Number(datos.deudaTotalEdificio || 0).toFixed(2), xCard2 + 24, 238);
+    dibujarTextoAjustado(ctx, "S/. " + Number(datos.deudaTotalEdificio || 0).toFixed(2), xCard2 + 22, montoY, cardInnerW, montoFont, "bold", "left");
     ctx.fillStyle = "#fecaca";
     ctx.font = "italic 14px Segoe UI, sans-serif";
-    ctx.fillText("Por Propietarios con cuotas de Mantenimiento pendientes de pago", xCard2 + 24, 268);
+    var subY = montoY + 22;
+    subCard2.forEach(function(ln, i) {
+      ctx.fillText(ln, xCard2 + 22, subY + i * 17);
+    });
 
+    // Etiqueta sección
     ctx.fillStyle = "#111827";
     ctx.font = "bold 18px Segoe UI, sans-serif";
-    ctx.fillText("DEPARTAMENTOS Y MESES CON DEUDA", 56, 318);
+    ctx.textAlign = "left";
+    ctx.fillText("DEPARTAMENTOS Y MESES CON DEUDA", tableX, secLabelY);
 
     // Encabezado matriz
-    var tableX = 56;
-    var tableY = headerH;
-    var deptColW = 140;
-    var cellW = (width - 112 - deptColW) / Math.max(cols, 1);
-
     ctx.fillStyle = "#e5e7eb";
-    ctx.fillRect(tableX, tableY, width - 112, 48);
+    ctx.fillRect(tableX, tableY, cardAreaW, headerRowH);
 
     ctx.fillStyle = "#374151";
-    ctx.font = "bold 15px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("DEPARTAMENTO", tableX + deptColW / 2, tableY + 30);
+    dibujarTextoAjustado(ctx, "DEPARTAMENTO", tableX + deptColW / 2, tableY + 30, deptColW - 12, 14, "bold", "center");
 
     meses.forEach(function(m, idx) {
       var cx = tableX + deptColW + idx * cellW + cellW / 2;
-      ctx.fillText(m.label, cx, tableY + 30);
+      dibujarTextoAjustado(ctx, m.label, cx, tableY + 30, cellW - 10, 14, "bold", "center");
     });
 
     // Filas
     filas.forEach(function(fila, rIdx) {
-      var ry = tableY + 48 + rIdx * rowH;
+      var ry = tableY + headerRowH + rIdx * rowH;
       ctx.fillStyle = rIdx % 2 === 0 ? "#ffffff" : "#f9fafb";
-      ctx.fillRect(tableX, ry, width - 112, rowH);
+      ctx.fillRect(tableX, ry, cardAreaW, rowH);
 
       ctx.strokeStyle = "#e5e7eb";
       ctx.lineWidth = 1;
-      ctx.strokeRect(tableX, ry, width - 112, rowH);
+      ctx.strokeRect(tableX, ry, cardAreaW, rowH);
 
       ctx.fillStyle = "#e5e7eb";
-      ctx.fillRect(tableX + 18, ry + 14, deptColW - 36, rowH - 28);
+      ctx.fillRect(tableX + 16, ry + 14, deptColW - 32, rowH - 28);
       ctx.fillStyle = "#111827";
-      ctx.font = "bold 18px Segoe UI, sans-serif";
-      ctx.fillText(fila.depto, tableX + deptColW / 2, ry + rowH / 2 + 6);
+      ctx.textAlign = "center";
+      dibujarTextoAjustado(ctx, fila.depto, tableX + deptColW / 2, ry + rowH / 2 + 6, deptColW - 40, 18, "bold", "center");
 
       (fila.estados || []).forEach(function(alDia, cIdx) {
         var bx = tableX + deptColW + cIdx * cellW + 8;
@@ -1284,24 +1352,33 @@
       });
     });
 
-    // Pie de leyenda
-    var fy = tableY + 48 + filas.length * rowH + 28;
+    // Pie de leyenda (en su propia fila limpia, sin superposición)
+    var legY = footerTop;
     ctx.textAlign = "left";
+
     ctx.fillStyle = "#dcfce7";
-    ctx.fillRect(tableX, fy, 110, 36);
+    ctx.fillRect(tableX, legY, 114, 36);
     ctx.fillStyle = "#15803d";
     ctx.font = "bold 15px Segoe UI, sans-serif";
-    ctx.fillText("✓ AL DÍA", tableX + 18, fy + 24);
+    ctx.fillText("✓ AL DÍA", tableX + 16, legY + 24);
 
     ctx.fillStyle = "#fee2e2";
-    ctx.fillRect(tableX + 126, fy, 116, 36);
+    ctx.fillRect(tableX + 128, legY, 118, 36);
     ctx.fillStyle = "#b91c1c";
-    ctx.fillText("⚠ DEUDA", tableX + 144, fy + 24);
+    ctx.fillText("⚠ DEUDA", tableX + 144, legY + 24);
 
-    ctx.textAlign = "right";
+    // Texto de actualización debajo de la leyenda si no cabe en la misma línea
+    var actualText = datos.actualizadoTexto || "";
+    var rightStart = tableX + 262;
+    var rightAvail = width - outerPad - innerPad - rightStart;
     ctx.fillStyle = "#6b7280";
-    ctx.font = "16px Segoe UI, sans-serif";
-    ctx.fillText(datos.actualizadoTexto || "", width - 56, fy + 24);
+    if (rightAvail >= 260) {
+      ctx.textAlign = "right";
+      dibujarTextoAjustado(ctx, actualText, width - cardAreaX, legY + 24, rightAvail, 15, "", "right");
+    } else {
+      ctx.textAlign = "left";
+      dibujarTextoAjustado(ctx, actualText, tableX, legY + 62, cardAreaW, 15, "", "left");
+    }
   }
 
   function descargarGraficoPagos() {
