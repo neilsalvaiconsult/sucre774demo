@@ -1,3 +1,1680 @@
+
+Gemini
+Nueva conversación
+Biblioteca
+Imágenes
+Programado
+Personalizar
+
+Más
+Nuevo cuaderno
+sucre774
+Tarjeta Presentación Web
+sanPatricio
+Actualización de Interfaz
+rol: especialista en base de datos contexto: se requiere controlar las ventas en una tienda pequeña,
+Capacidades de Asistencia y Proyectos
+Opciones de Fondo para Tarjeta
+Consecuencias legales de la infidelidad
+logotipo naiconsult
+Formato de cotización para WhatsApp
+Perfil LinkedIn
+Crear index.html en GitHub
+Diseño de Rodillos Generadores Viales
+Automatización de reportes PDF en Apps Script
+Automatización de Reportes PDF en Sheets
+Conversación con Gemini
+contexto: deseo desplegar una ventana emergente con una imagen que muestre gráficamente el estado de pago de los departamentos, por mes, indicando 'verde' si está al día en el mes y 'rojo' si debe el mes. En las columnas van los departamentos y en las filas van los meses. La gráfica únicamente debe mostrar desde el mes más antiguo que uno o más departamentos están con deuda. tarea: Muéstrame opciones de esta imagen para elegir una que me guste
+
+Aquí tienes tres opciones de diseño para la ventana emergente/gráfica de estado de pago por departamento del Edificio Sucre 774:
+
+Opción 1: Interfaz Clara y Profesional (Estilo Dashboard Ejecutivo)
+Diseño: Fondo claro, bordes redondeados y tarjetas de resumen en la parte superior (Total dptos, Al día, Con deuda, Mes más antiguo con deuda).
+
+Detalle: Celdas limpias con montos explícitos (S/. 100 / S/. 50 para el caso desocupado en D501), etiquetas ✓ AL DÍA en verde y DEUDA en rojo. Leyenda visible al pie.
+
+, generada por IA
+Opción 2: Modo Oscuro Tecnológico (Sleek Dark Mode)
+Diseño: Estética moderna en modo oscuro, alto contraste con colores verde esmeralda y carmesí neón.
+
+Detalle: Ideal para pantallas de administración o apps móviles con tema oscuro. Incluye contadores clave arriba, badge especial de S/. 50 (Desocupado) en D501, botones de acción y estado general del edificio.
+
+, generada por IA
+Opción 3: Estilo Infográfico Moderno (Card Minimalista con Íconos)
+Diseño: Estilo limpio de interfaz tipo SaaS con íconos de estado (✓ AL DÍA, ⚠ DEUDA), cabecera con indicadores gráficos y distintivo claro para el caso desocupado S/. 50.
+
+Detalle: Muy visual, fácil de interpretar a primera vista, excelente distribución de columnas y leyendas al pie con contadores de cuotas.
+
+, generada por IA
+bien, me gusta la opción 3 pero en el caso del departamento 501 en enero sólo se debe mostrar 'AL DÍA' más no la referencia del monto por haber estado 'desocupado'.
+
+La imagen debe estar adaptada a formato vertical para mejor visualización en el celular, preferible que los departamentos se muestren en filas y los meses con deuda en columnas. Sólo se deben mostrar los meses a partir del mes que tenga deuda.
+
+Como datos 'extras' en esta imagen deben aparecer solamente los indicados en la imagen adjunta. Prepara esta nueva imagen y me la muestras
+
+, generada por IA
+bien, me gusta, pero aplica el formato de la opción 3 (Estilo limpio de interfaz tipo SaaS con íconos de estado)
+
+, generada por IA
+contexto: la versión actual se encuentra en los archivos adjuntos index y code. 'index' se encuentra desplegado en GitHub y 'Code’ se encuentra implementado en en Apps Script.
+
+tareas:
+
+1. en el 'panel de administración' implementar botones para 'Eliminar Ingreso' y 'Eliminar Egreso'.
+
+2. en el 'panel de administración' implementar un botón para poder ingresar a los datos de la hoja 'correos_autorizados' (ver estructura en imagen adjunta) para poder modificar los datos
+
+3. En el panel principal agregar un botón ‘Gráfico Estado de Pagos’ para que al presionarlo despliegue una ventana emergente con una imagen que muestre gráficamente el estado actual (a la fecha en la que se presiona el botón) de pago de los departamentos, utiliza el formato de la imagen adjunta que creaste ‘resumenEstadoPagos’
+
+¡Listo! Ya revisé index.txt y code.txt (nota: en este turno no llegó una imagen adjunta de la estructura de correos_autorizados, así que dejé el editor preparado de forma genérica para leer/editar todas las columnas de esa hoja —incluyendo Correo_Autorizado, Correo_Tipo y PIN— sin inventar cabeceras).
+
+A continuación tienes los cambios listos para Apps Script (Code.gs) y GitHub (index.html):
+
+Lo que se implementó
+Panel de administración: botones para Eliminar Ingreso y Eliminar Egreso (con listado de registros recientes, filtro rápido y confirmación antes de borrar), además del botón Gestionar Correos para ver, agregar, editar o eliminar filas de correos_autorizados (con protección para no dejar el portal sin administrador o borrar tu propia fila por accidente).
+
+Panel principal: botón Gráfico Estado de Pagos que abre una ventana emergente con el resumen vertical tipo SaaS (resumenEstadoPagos.jpeg) renderizado en tiempo real en un <canvas> a la fecha actual (con FONDO DISPONIBLE DEL EDIFICIO, DEUDA TOTAL ACUMULADA DEL EDIFICIO, departamentos en filas, meses desde el primer mes con deuda en columnas, ✓ AL DÍA / ⚠ DEUDA y botón para copiar/descargar la imagen).
+
+1. Cambios en Apps Script (Code.gs)
+Agrega estas acciones dentro del switch (action) de doPost (y asegúrate de usar LockService en eliminaciones y ediciones):
+
+JavaScript
+          case "listarIngresosAdmin":
+            resultado = sesion.esAdmin ? listarIngresosAdminApi() : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "eliminarIngreso":
+            resultado = sesion.esAdmin ? eliminarIngresoApi(data) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "listarEgresosAdmin":
+            resultado = sesion.esAdmin ? listarEgresosAdminApi() : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "eliminarEgreso":
+            resultado = sesion.esAdmin ? eliminarEgresoApi(data) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "listarCorreosAutorizados":
+            resultado = sesion.esAdmin ? listarCorreosAutorizadosApi() : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "guardarCorreosAutorizados":
+            resultado = sesion.esAdmin ? guardarCorreosAutorizadosApi(data, sesion.email) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "obtenerResumenEstadoPagos":
+            resultado = obtenerResumenEstadoPagosApi();
+            break;
+Y pega estas funciones al final de Code.gs:
+
+JavaScript
+// ---------------------------------------------------------------------
+// ELIMINAR INGRESO / EGRESO (solo administrador)
+// ---------------------------------------------------------------------
+function listarIngresosAdminApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Ingresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Ingresos'." };
+    var data = sheet.getDataRange().getValues();
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var id = String(data[i][0] || "").trim();
+      if (!id) continue;
+      var f = fechaATexto(data[i][2]);
+      items.push({
+        fila: i + 1,
+        id: id,
+        tiempo: f.ms,
+        fecha: f.texto,
+        depto: String(data[i][1] || "").trim(),
+        mes: String(data[i][3] || "").trim(),
+        monto: parseFloat(data[i][4]) || 0,
+        obs: String(data[i][5] || "")
+      });
+    }
+    items.sort(function(a, b) { return b.tiempo - a.tiempo || b.fila - a.fila; });
+    return { ok: true, items: items.slice(0, 80) };
+  } catch (err) {
+    return { ok: false, error: "Error al listar ingresos: " + err.toString() };
+  }
+}
+
+function eliminarIngresoApi(datos) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var idBuscado = String(datos.id || "").trim();
+    if (!idBuscado) return { ok: false, error: "ID de ingreso no válido." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Ingresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Ingresos'." };
+
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === idBuscado) {
+        sheet.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        return { ok: true, mensaje: "Ingreso " + idBuscado + " eliminado correctamente." };
+      }
+    }
+    return { ok: false, error: "No se encontró el ingreso " + idBuscado + "." };
+  } catch (err) {
+    return { ok: false, error: "Error al eliminar ingreso: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function listarEgresosAdminApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Egresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Egresos'." };
+    var data = sheet.getDataRange().getValues();
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var id = String(data[i][0] || "").trim();
+      if (!id) continue;
+      var f = fechaATexto(data[i][1]);
+      items.push({
+        fila: i + 1,
+        id: id,
+        tiempo: f.ms,
+        fecha: f.texto,
+        tipo: String(data[i][2] || "").trim(),
+        monto: parseFloat(data[i][3]) || 0,
+        descripcion: String(data[i][4] || "-")
+      });
+    }
+    items.sort(function(a, b) { return b.tiempo - a.tiempo || b.fila - a.fila; });
+    return { ok: true, items: items.slice(0, 80) };
+  } catch (err) {
+    return { ok: false, error: "Error al listar egresos: " + err.toString() };
+  }
+}
+
+function eliminarEgresoApi(datos) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var idBuscado = String(datos.id || "").trim();
+    if (!idBuscado) return { ok: false, error: "ID de egreso no válido." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Egresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Egresos'." };
+
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === idBuscado) {
+        sheet.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        return { ok: true, mensaje: "Egreso " + idBuscado + " eliminado correctamente." };
+      }
+    }
+    return { ok: false, error: "No se encontró el egreso " + idBuscado + "." };
+  } catch (err) {
+    return { ok: false, error: "Error al eliminar egreso: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ---------------------------------------------------------------------
+// CORREOS AUTORIZADOS (solo administrador)
+// ---------------------------------------------------------------------
+function listarCorreosAutorizadosApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("correos_autorizados");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'correos_autorizados'." };
+    var data = sheet.getDataRange().getValues();
+    var headers = data.length > 0 ? data[0].map(function(h) { return String(h || ""); }) : [];
+    var filas = [];
+    for (var i = 1; i < data.length; i++) {
+      filas.push(data[i].map(function(c) { return c === null || c === undefined ? "" : String(c); }));
+    }
+    return { ok: true, headers: headers, filas: filas };
+  } catch (err) {
+    return { ok: false, error: "Error al leer correos_autorizados: " + err.toString() };
+  }
+}
+
+function guardarCorreosAutorizadosApi(datos, emailActual) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var filas = Array.isArray(datos.filas) ? datos.filas : [];
+    if (filas.length === 0) return { ok: false, error: "Debe existir al menos un registro." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("correos_autorizados");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'correos_autorizados'." };
+
+    var numCols = Math.max(sheet.getLastColumn(), 6);
+    var tieneAdminActivo = false;
+    var normalizadas = [];
+
+    for (var i = 0; i < filas.length; i++) {
+      var fila = filas[i].slice(0, numCols);
+      while (fila.length < numCols) fila.push("");
+
+      var correo = String(fila[COL_CORREO] || "").trim().toLowerCase();
+      var rol = String(fila[COL_ROL] || "").trim().toLowerCase();
+      var pin = String(fila[COL_PIN] || "").trim();
+
+      if (!correo) return { ok: false, error: "La fila " + (i + 1) + " no tiene correo." };
+      if (!pin) return { ok: false, error: "La fila " + (i + 1) + " (" + correo + ") no tiene PIN." };
+
+      fila[COL_CORREO] = correo;
+      fila[COL_PIN] = pin;
+      if (rol === "administrador" || rol === "admin") tieneAdminActivo = true;
+
+      normalizadas.push(fila);
+    }
+
+    if (!tieneAdminActivo) {
+      return { ok: false, error: "Debe quedar al menos un usuario con rol Administrador." };
+    }
+
+    var maxFilas = sheet.getMaxRows();
+    if (maxFilas > 1) {
+      sheet.getRange(2, 1, maxFilas - 1, numCols).clearContent();
+    }
+    sheet.getRange(2, 1, normalizadas.length, numCols).setValues(normalizadas);
+    sheet.getRange(2, COL_PIN + 1, normalizadas.length, 1).setNumberFormat("@");
+    SpreadsheetApp.flush();
+
+    return { ok: true, mensaje: "Se guardaron " + normalizadas.length + " registros en correos_autorizados." };
+  } catch (err) {
+    return { ok: false, error: "Error al guardar correos_autorizados: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ---------------------------------------------------------------------
+// RESUMEN MATRICIAL PARA GRÁFICO ESTADO DE PAGOS
+// ---------------------------------------------------------------------
+function obtenerResumenEstadoPagosApi() {
+  try {
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetPropios = book.getSheetByName("Propietarios");
+    var sheetIngresos = book.getSheetByName("Ingresos");
+    var sheetResumen = book.getSheetByName("Resumen");
+    var sheetExcepciones = book.getSheetByName("Cuotas_Excepciones");
+
+    if (!sheetPropios || !sheetIngresos || !sheetResumen) {
+      return { ok: false, error: "No se encontraron las hojas necesarias." };
+    }
+
+    var dataPropios = sheetPropios.getDataRange().getValues();
+    var dataIngresos = sheetIngresos.getDataRange().getValues();
+    var mapaExcepciones = construirMapaExcepciones(sheetExcepciones);
+
+    var hoy = new Date();
+    var anioActual = hoy.getFullYear();
+    var limiteMeses = hoy.getMonth() + 1;
+    var etiquetasCortas = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SET","OCT","NOV","DIC"];
+    var sufijoAnio = String(anioActual).slice(-2);
+
+    var deptos = [];
+    var deudaTotalEdificio = 0;
+
+    for (var i = 1; i < dataPropios.length; i++) {
+      var dpto = String(dataPropios[i][1] || "").trim();
+      var cuotaBase = parseFloat(dataPropios[i][4]) || 0;
+      if (!dpto) continue;
+
+      var esperados = mesesEsperados(dpto, cuotaBase, mapaExcepciones, limiteMeses, anioActual);
+      var pagos = pagosDeptoAnio(dpto, dataIngresos, anioActual);
+
+      var totalPagado = 0;
+      pagos.forEach(function(p) { totalPagado += p.monto; });
+
+      var totalDebido = 0;
+      var estadosMes = [];
+      esperados.forEach(function(esp) {
+        totalDebido += esp.monto;
+        var pagadoMes = 0;
+        pagos.forEach(function(p) { if (p.mes === esp.mes) pagadoMes += p.monto; });
+        var alDia = pagadoMes >= esp.monto;
+        estadosMes.push(alDia);
+      });
+
+      var deudaDepto = totalDebido - totalPagado;
+      if (deudaDepto < 0) deudaDepto = 0;
+      deudaTotalEdificio += deudaDepto;
+
+      deptos.push({ depto: dpto, estados: estadosMes });
+    }
+
+    // Encontrar el índice del mes más antiguo en que al menos un depto tiene deuda
+    var primerIndiceDeuda = -1;
+    for (var m = 0; m < limiteMeses; m++) {
+      for (var d = 0; d < deptos.length; d++) {
+        if (!deptos[d].estados[m]) {
+          primerIndiceDeuda = m;
+          break;
+        }
+      }
+      if (primerIndiceDeuda !== -1) break;
+    }
+
+    var inicioIdx = primerIndiceDeuda !== -1 ? primerIndiceDeuda : (limiteMeses - 1);
+    var mesesCols = [];
+    for (var k = inicioIdx; k < limiteMeses; k++) {
+      mesesCols.push({
+        key: NOMBRES_MESES[k] + "-" + anioActual,
+        label: etiquetasCortas[k] + " " + sufijoAnio
+      });
+    }
+
+    var filas = deptos.map(function(item) {
+      return {
+        depto: item.depto,
+        estados: item.estados.slice(inicioIdx)
+      };
+    });
+
+    var fondoDisponible = parseFloat(sheetResumen.getRange("B5").getValue()) || 0;
+    var mesActualLabel = NOMBRES_MESES[limiteMeses - 1].charAt(0).toUpperCase() + NOMBRES_MESES[limiteMeses - 1].slice(1) + " " + anioActual;
+
+    return {
+      ok: true,
+      fondoDisponible: fondoDisponible,
+      deudaTotalEdificio: deudaTotalEdificio,
+      meses: mesesCols,
+      filas: filas,
+      rangoTexto: mesesCols.length > 0 ? (mesesCols[0].label + " - " + mesesCols[mesesCols.length - 1].label) : mesActualLabel,
+      actualizadoTexto: "Actualizado a " + mesActualLabel + " • Edificio Sucre 774 • Modo Móvil"
+    };
+  } catch (err) {
+    return { ok: false, error: "Error al generar resumen: " + err.toString() };
+  }
+}
+Recuerda crear una nueva versión en Apps Script al desplegar para que la URL /exec tome los cambios.
+
+2. Cambios en GitHub (index.html)
+CSS (agregar dentro de <style>):
+
+CSS
+.admin-btn-group { flex-wrap: wrap; }
+.btn-admin-del { flex: 1; background-color: #9b2c2c; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
+.btn-admin-del:hover { background-color: #742a2a; }
+.btn-admin-correos { width: 100%; margin-top: 8px; background-color: #2b6cb0; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
+.btn-admin-correos:hover { background-color: #2c5282; }
+.btn-grafico { width: 100%; background-color: #1a365d; color: #fff; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 12px; }
+.btn-grafico:hover { background-color: #2c5282; }
+.modal-box-wide { max-width: 720px; }
+.admin-list-table input { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--input-border); border-radius: 4px; background: var(--input-bg); color: var(--input-text); }
+.btn-mini-del { background: #e53e3e; color: #fff; border: none; border-radius: 5px; padding: 5px 8px; font-size: 12px; cursor: pointer; font-weight: bold; }
+HTML — Panel de administración y botón del panel principal:
+
+Dentro de #adminPanel, deja:
+
+HTML
+    <div id="adminPanel" class="admin-panel">
+      <div class="admin-panel-title">⚙️ Panel de Administración</div>
+      <div class="admin-btn-group">
+        <button class="btn-admin-ingreso" onclick="registrarIngresoModal()">+ Registrar Ingreso</button>
+        <button class="btn-admin-egreso" onclick="registrarEgresoModal()">- Registrar Egreso</button>
+      </div>
+      <div class="admin-btn-group" style="margin-top: 8px;">
+        <button class="btn-admin-del" onclick="abrirEliminarModal('ingreso')">🗑️ Eliminar Ingreso</button>
+        <button class="btn-admin-del" onclick="abrirEliminarModal('egreso')">🗑️ Eliminar Egreso</button>
+      </div>
+      <button class="btn-admin-correos" onclick="abrirCorreosModal()">✉️ Correos Autorizados</button>
+    </div>
+Justo encima de <div id="loader" class="loader"> (en el panel principal), agrega:
+
+HTML
+    <button class="btn-grafico" onclick="abrirGraficoEstadoPagos()">📊 Gráfico Estado de Pagos</button>
+HTML — Modales (antes de <footer class="footer">):
+
+HTML
+  <!-- MODAL: ELIMINAR INGRESO / EGRESO -->
+  <div id="modalEliminar" class="modal-overlay">
+    <div class="modal-box modal-box-wide">
+      <h3 id="tituloModalEliminar">Eliminar Registro</h3>
+      <div id="msgEliminar" class="modal-msg"></div>
+      <input type="text" id="filtroEliminar" class="campo" placeholder="Filtrar por depto, mes, tipo o monto..." oninput="filtrarRegistrosEliminar()" style="padding:9px;font-size:14px;">
+      <div class="table-wrap" style="max-height:340px;overflow-y:auto;">
+        <table class="admin-list-table">
+          <thead id="theadEliminar"></thead>
+          <tbody id="tbodyEliminar"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button class="btn-cancel" onclick="cerrarModal('modalEliminar')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CORREOS AUTORIZADOS -->
+  <div id="modalCorreos" class="modal-overlay">
+    <div class="modal-box modal-box-wide">
+      <h3>✉️ Correos Autorizados</h3>
+      <div id="msgCorreos" class="modal-msg"></div>
+      <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+        <table class="admin-list-table">
+          <thead id="theadCorreos"></thead>
+          <tbody id="tbodyCorreos"></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-cancel" onclick="agregarFilaCorreo()" style="width:100%;padding:9px;margin-top:10px;border-radius:8px;font-weight:bold;">+ Agregar fila</button>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn-cancel" onclick="cerrarModal('modalCorreos')">Cerrar</button>
+        <button class="btn-save" id="btnGuardarCorreos" onclick="guardarCorreosModal()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GRÁFICO ESTADO DE PAGOS -->
+  <div id="modalGraficoPagos" class="modal-overlay">
+    <div class="modal-box modal-box-wide" style="max-width:520px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">📊 Gráfico Estado de Pagos</h3>
+        <button class="btn-cancel" onclick="cerrarModal('modalGraficoPagos')" style="padding:6px 12px;border-radius:6px;font-weight:bold;">✕</button>
+      </div>
+      <div id="msgGraficoPagos" class="modal-msg"></div>
+      <div style="text-align:center;overflow-x:auto;">
+        <canvas id="canvasResumenPagos" style="width:100%;height:auto;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.12);"></canvas>
+      </div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn-whatsapp" onclick="copiarGraficoPagos()" style="margin-top:0;">📋 Copiar Imagen</button>
+        <button class="btn-save" onclick="descargarGraficoPagos()">⬇️ Descargar PNG</button>
+      </div>
+    </div>
+  </div>
+JavaScript (agregar dentro de <script>):
+
+JavaScript
+  var tipoEliminarActual = "ingreso";
+  var registrosEliminarCache = [];
+  var headersCorreosCache = [];
+
+  function abrirEliminarModal(tipo) {
+    tipoEliminarActual = tipo;
+    document.getElementById("tituloModalEliminar").innerText = tipo === "ingreso" ? "🗑️ Eliminar Ingreso" : "🗑️ Eliminar Egreso";
+    document.getElementById("filtroEliminar").value = "";
+    mostrarMsgModal("msgEliminar", "", "");
+    document.getElementById("tbodyEliminar").innerHTML = "<tr><td colspan='6' style='text-align:center;'>Cargando...</td></tr>";
+    abrirModal("modalEliminar");
+
+    var accion = tipo === "ingreso" ? "listarIngresosAdmin" : "listarEgresosAdmin";
+    llamarAPI(accion, {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalEliminar")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgEliminar", "error", (res && res.error) || "No se pudo cargar la lista.");
+        return;
+      }
+      registrosEliminarCache = res.items || [];
+      renderTablaEliminar();
+    }, function(err) {
+      mostrarMsgModal("msgEliminar", "error", "Error: " + err);
+    });
+  }
+
+  function filtrarRegistrosEliminar() { renderTablaEliminar(); }
+
+  function renderTablaEliminar() {
+    var q = (document.getElementById("filtroEliminar").value || "").trim().toLowerCase();
+    var thead = document.getElementById("theadEliminar");
+    var tbody = document.getElementById("tbodyEliminar");
+
+    if (tipoEliminarActual === "ingreso") {
+      thead.innerHTML = "<tr><th>ID</th><th>Depto</th><th>Fecha</th><th>Mes</th><th>Monto</th><th></th></tr>";
+    } else {
+      thead.innerHTML = "<tr><th>ID</th><th>Fecha</th><th>Tipo</th><th>Monto</th><th>Desc.</th><th></th></tr>";
+    }
+
+    var lista = registrosEliminarCache.filter(function(r) {
+      if (!q) return true;
+      var texto = tipoEliminarActual === "ingreso"
+        ? (r.id + " " + r.depto + " " + r.fecha + " " + r.mes + " " + r.monto)
+        : (r.id + " " + r.fecha + " " + r.tipo + " " + r.monto + " " + r.descripcion);
+      return texto.toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (lista.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>Sin registros.</td></tr>";
+      return;
+    }
+
+    tbody.innerHTML = lista.map(function(r) {
+      if (tipoEliminarActual === "ingreso") {
+        return "<tr><td>" + r.id + "</td><td>" + r.depto + "</td><td>" + r.fecha + "</td><td>" + r.mes + "</td><td>S/. " + r.monto.toFixed(2) + "</td><td><button class='btn-mini-del' onclick=\"confirmarEliminarRegistro('" + r.id + "')\">Eliminar</button></td></tr>";
+      }
+      return "<tr><td>" + r.id + "</td><td>" + r.fecha + "</td><td>" + r.tipo + "</td><td>S/. " + r.monto.toFixed(2) + "</td><td>" + r.descripcion + "</td><td><button class='btn-mini-del' onclick=\"confirmarEliminarRegistro('" + r.id + "')\">Eliminar</button></td></tr>";
+    }).join("");
+  }
+
+  function confirmarEliminarRegistro(id) {
+    if (!confirm("¿Seguro que deseas eliminar " + id + "? Esta acción borra la fila de Google Sheets.")) return;
+    var accion = tipoEliminarActual === "ingreso" ? "eliminarIngreso" : "eliminarEgreso";
+    llamarAPI(accion, { id: id }, function(res) {
+      if (sesionExpiradaEnModal(res, "modalEliminar")) return;
+      if (res.ok) {
+        mostrarMsgModal("msgEliminar", "ok", res.mensaje);
+        registrosEliminarCache = registrosEliminarCache.filter(function(x) { return x.id !== id; });
+        renderTablaEliminar();
+        refrescarConsultaSiHayDepto();
+      } else {
+        mostrarMsgModal("msgEliminar", "error", res.error || "No se pudo eliminar.");
+      }
+    }, function(err) {
+      mostrarMsgModal("msgEliminar", "error", "Error: " + err);
+    });
+  }
+
+  function abrirCorreosModal() {
+    mostrarMsgModal("msgCorreos", "", "");
+    document.getElementById("tbodyCorreos").innerHTML = "<tr><td colspan='7' style='text-align:center;'>Cargando...</td></tr>";
+    abrirModal("modalCorreos");
+
+    llamarAPI("listarCorreosAutorizados", {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalCorreos")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgCorreos", "error", (res && res.error) || "No se pudo cargar correos_autorizados.");
+        return;
+      }
+      headersCorreosCache = res.headers || [];
+      renderTablaCorreos(res.filas || []);
+    }, function(err) {
+      mostrarMsgModal("msgCorreos", "error", "Error: " + err);
+    });
+  }
+
+  function renderTablaCorreos(filas) {
+    var numCols = Math.max(headersCorreosCache.length, 6);
+    var thead = document.getElementById("theadCorreos");
+    var thHtml = "";
+    for (var c = 0; c < numCols; c++) {
+      thHtml += "<th>" + (headersCorreosCache[c] || ("Col " + (c + 1))) + "</th>";
+    }
+    thHtml += "<th></th>";
+    thead.innerHTML = "<tr>" + thHtml + "</tr>";
+
+    var tbody = document.getElementById("tbodyCorreos");
+    tbody.innerHTML = filas.map(function(fila) {
+      var tds = "";
+      for (var c = 0; c < numCols; c++) {
+        var val = (fila[c] || "").replace(/"/g, "&quot;");
+        var tipoInput = c === 5 ? "text" : "text";
+        tds += "<td><input type='" + tipoInput + "' data-col='" + c + "' value=\"" + val + "\"></td>";
+      }
+      tds += "<td><button type='button' class='btn-mini-del' onclick='this.closest(\"tr\").remove()'>✕</button></td>";
+      return "<tr>" + tds + "</tr>";
+    }).join("");
+  }
+
+  function agregarFilaCorreo() {
+    var numCols = Math.max(headersCorreosCache.length, 6);
+    var tbody = document.getElementById("tbodyCorreos");
+    var tr = document.createElement("tr");
+    var html = "";
+    for (var c = 0; c < numCols; c++) {
+      var placeholder = c === 1 ? "correo@ejemplo.com" : (c === 4 ? "Usuario" : (c === 5 ? "PIN" : ""));
+      html += "<td><input type='text' data-col='" + c + "' placeholder='" + placeholder + "'></td>";
+    }
+    html += "<td><button type='button' class='btn-mini-del' onclick='this.closest(\"tr\").remove()'>✕</button></td>";
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  }
+
+  function guardarCorreosModal() {
+    var filas = [];
+    document.querySelectorAll("#tbodyCorreos tr").forEach(function(tr) {
+      var inputs = tr.querySelectorAll("input");
+      var fila = [];
+      inputs.forEach(function(inp) { fila.push(inp.value.trim()); });
+      if (fila.some(function(v) { return v !== ""; })) filas.push(fila);
+    });
+
+    var btn = document.getElementById("btnGuardarCorreos");
+    btn.disabled = true;
+    btn.innerText = "Guardando...";
+    mostrarMsgModal("msgCorreos", "", "");
+
+    llamarAPI("guardarCorreosAutorizados", { filas: filas }, function(res) {
+      btn.disabled = false;
+      btn.innerText = "Guardar cambios";
+      if (sesionExpiradaEnModal(res, "modalCorreos")) return;
+      if (res.ok) {
+        mostrarMsgModal("msgCorreos", "ok", res.mensaje);
+      } else {
+        mostrarMsgModal("msgCorreos", "error", res.error || "No se pudo guardar.");
+      }
+    }, function(err) {
+      btn.disabled = false;
+      btn.innerText = "Guardar cambios";
+      mostrarMsgModal("msgCorreos", "error", "Error: " + err);
+    });
+  }
+
+  function abrirGraficoEstadoPagos() {
+    mostrarMsgModal("msgGraficoPagos", "", "Generando gráfico actualizado...");
+    abrirModal("modalGraficoPagos");
+
+    llamarAPI("obtenerResumenEstadoPagos", {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalGraficoPagos")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgGraficoPagos", "error", (res && res.error) || "No se pudo obtener el resumen.");
+        return;
+      }
+      mostrarMsgModal("msgGraficoPagos", "", "");
+      dibujarResumenEstadoPagos(res);
+    }, function(err) {
+      mostrarMsgModal("msgGraficoPagos", "error", "Error: " + err);
+    });
+  }
+
+  function dibujarResumenEstadoPagos(datos) {
+    var canvas = document.getElementById("canvasResumenPagos");
+    var meses = datos.meses || [];
+    var filas = datos.filas || [];
+    var cols = meses.length;
+
+    var width = Math.max(760, 220 + cols * 92);
+    var rowH = 68;
+    var headerH = 325;
+    var footerH = 110;
+    var height = headerH + Math.max(filas.length, 1) * rowH + footerH;
+
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+
+    // Fondo general
+    ctx.fillStyle = "#f2f4f7";
+    ctx.fillRect(0, 0, width, height);
+
+    // Tarjeta contenedora
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(24, 24, width - 48, height - 48);
+
+    // Título
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 30px Segoe UI, sans-serif";
+    ctx.fillText("RESUMEN DE ESTADO DE PAGOS - EDIFICIO SUCRE 774", 56, 86);
+
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "20px Segoe UI, sans-serif";
+    ctx.fillText("Visualización mensual desde el mes con deuda (" + (datos.rangoTexto || "") + ")", 56, 122);
+
+    // Cards superiores (estilo resumenEstadoPagos.jpeg)
+    var cardGap = 24;
+    var cardW = (width - 112 - cardGap) / 2;
+    var cardH = 136;
+
+    ctx.fillStyle = "#0f355e";
+    ctx.fillRect(56, 150, cardW, cardH);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 16px Segoe UI, sans-serif";
+    ctx.fillText("FONDO DISPONIBLE DEL EDIFICIO", 80, 190);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 36px Segoe UI, sans-serif";
+    ctx.fillText("S/. " + Number(datos.fondoDisponible || 0).toFixed(2), 80, 248);
+
+    var xCard2 = 56 + cardW + cardGap;
+    ctx.fillStyle = "#6b1515";
+    ctx.fillRect(xCard2, 150, cardW, cardH);
+    ctx.fillStyle = "#fca5a5";
+    ctx.font = "bold 16px Segoe UI, sans-serif";
+    ctx.fillText("DEUDA TOTAL ACUMULADA DEL EDIFICIO", xCard2 + 24, 190);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 36px Segoe UI, sans-serif";
+    ctx.fillText("S/. " + Number(datos.deudaTotalEdificio || 0).toFixed(2), xCard2 + 24, 240);
+    ctx.fillStyle = "#fecaca";
+    ctx.font = "italic 14px Segoe UI, sans-serif";
+    ctx.fillText("Por Propietarios con cuotas de Mantenimiento pendientes de pago", xCard2 + 24, 270);
+
+    // Encabezado matriz
+    var tableX = 56;
+    var tableY = headerH;
+    var deptColW = 140;
+    var cellW = (width - 112 - deptColW) / Math.max(cols, 1);
+
+    ctx.fillStyle = "#e5e7eb";
+    ctx.fillRect(tableX, tableY, width - 112, 48);
+
+    ctx.fillStyle = "#374151";
+    ctx.font = "bold 15px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("DEPARTAMENTO", tableX + deptColW / 2, tableY + 30);
+
+    meses.forEach(function(m, idx) {
+      var cx = tableX + deptColW + idx * cellW + cellW / 2;
+      ctx.fillText(m.label, cx, tableY + 30);
+    });
+
+    // Filas de departamentos
+    filas.forEach(function(fila, rIdx) {
+      var ry = tableY + 48 + rIdx * rowH;
+      ctx.fillStyle = rIdx % 2 === 0 ? "#ffffff" : "#f9fafb";
+      ctx.fillRect(tableX, ry, width - 112, rowH);
+
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.strokeRect(tableX, ry, width - 112, rowH);
+
+      // Badge depto
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(tableX + 18, ry + 14, deptColW - 36, rowH - 28);
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 18px Segoe UI, sans-serif";
+      ctx.fillText(fila.depto, tableX + deptColW / 2, ry + rowH / 2 + 6);
+
+      // Celdas mes
+      (fila.estados || []).forEach(function(alDia, cIdx) {
+        var bx = tableX + deptColW + cIdx * cellW + 8;
+        var by = ry + 10;
+        var bw = cellW - 16;
+        var bh = rowH - 20;
+
+        ctx.fillStyle = alDia ? "#dcfce7" : "#fee2e2";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = alDia ? "#86efac" : "#fca5a5";
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = alDia ? "#15803d" : "#b91c1c";
+        ctx.font = "bold 15px Segoe UI, sans-serif";
+        ctx.fillText(alDia ? "✓" : "⚠", bx + bw / 2, by + 21);
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.fillText(alDia ? "AL DÍA" : "DEUDA", bx + bw / 2, by + 39);
+      });
+    });
+
+    // Pie de leyenda
+    var fy = tableY + 48 + filas.length * rowH + 28;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#dcfce7";
+    ctx.fillRect(tableX, fy, 110, 36);
+    ctx.fillStyle = "#15803d";
+    ctx.font = "bold 15px Segoe UI, sans-serif";
+    ctx.fillText("✓ AL DÍA", tableX + 18, fy + 24);
+
+    ctx.fillStyle = "#fee2e2";
+    ctx.fillRect(tableX + 126, fy, 116, 36);
+    ctx.fillStyle = "#b91c1c";
+    ctx.fillText("⚠ DEUDA", tableX + 144, fy + 24);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "16px Segoe UI, sans-serif";
+    ctx.fillText(datos.actualizadoTexto || "", width - 56, fy + 24);
+  }
+
+  function descargarGraficoPagos() {
+    var canvas = document.getElementById("canvasResumenPagos");
+    var a = document.createElement("a");
+    a.download = "resumenEstadoPagos_Sucre774.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  }
+
+  function copiarGraficoPagos() {
+    var canvas = document.getElementById("canvasResumenPagos");
+    canvas.toBlob(function(blob) {
+      if (!blob || !navigator.clipboard || !window.ClipboardItem) {
+        alert("Tu navegador no permite copiar la imagen; usa Descargar PNG.");
+        return;
+      }
+      navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+        .then(function() { alert("¡Gráfico copiado al portapapeles!"); })
+        .catch(function() { alert("No se pudo copiar automáticamente; usa Descargar PNG."); });
+    }, "image/png");
+  }
+disculpa, te envío la imagen de correos autorizados
+
+¡Gracias por la imagen! Ya quedó confirmada la estructura exacta de la pestaña correos_autorizados:
+
+A (ID_correo): cau01, cau02, ...
+
+B (Correo_Autorizado): correo del usuario
+
+C (Departamento): D101, D102, ...
+
+D (Nombre_Propietario): nombre
+
+E (Correo_Tipo): Propietario o Administrador
+
+F (PIN): PIN de acceso (algunas filas como cau02 y cau07 están vacías)
+
+G (Comentario): - o vacío   
+correos_autorizados.jpg
+
+La implementación anterior en Code.gs ya usa los índices correctos para Correo_Autorizado (1), Correo_Tipo (4) y PIN (5), pero con esta imagen hay tres ajustes importantes que conviene aplicar para que el modal de Correos Autorizados no rompa tus filas:   
+code.txt
++ 1
+
+Generar ID_correo automático al agregar fila: en el modal, si agregas un nuevo registro, debe autogenerar el siguiente cauXX (por ejemplo cau15) en la columna A.
+
+Validación de PIN solo si el usuario tiene PIN o al guardar: en tu hoja actual cau02 y cau07 tienen el PIN vacío; si el backend exige PIN en todas las filas, te bloquearía al guardar cambios en otros correos. Dejemos que PIN pueda quedar vacío si no tiene acceso por PIN (o solo exigir PIN si se intenta iniciar sesión).   
+correos_autorizados.jpg
+
+Preservar validación de Correo_Tipo (Propietario / Administrador): en el modal de index.html, usa un <select> en la columna E (Propietario / Administrador) para mantener el mismo criterio que la validación de tu hoja.   
+correos_autorizados.jpg
+
+Ajustes puntuales a aplicar
+1. En Code.gs (guardarCorreosAutorizadosApi)
+Reemplaza la validación de pin dentro del for por esta (y mantén la validación de al menos un Administrador):
+
+JavaScript
+      var correo = String(fila[COL_CORREO] || "").trim().toLowerCase();
+      var rol = String(fila[COL_ROL] || "").trim();
+      var rolLower = rol.toLowerCase();
+      var pin = String(fila[COL_PIN] || "").trim();
+
+      if (!correo) return { ok: false, error: "La fila " + (i + 1) + " no tiene Correo_Autorizado." };
+      if (!fila[0]) {
+        var n = i + 1;
+        fila[0] = "cau" + (n < 10 ? "0" + n : String(n));
+      }
+
+      fila[COL_CORREO] = correo;
+      fila[COL_ROL] = rol || "Propietario";
+      fila[COL_PIN] = pin;
+      if (rolLower === "administrador" || rolLower === "admin") tieneAdminActivo = true;
+2. En index.html (renderTablaCorreos y agregarFilaCorreo)
+En la columna 4 (Correo_Tipo), renderiza un <select> con Propietario y Administrador en lugar de texto libre.
+
+En agregarFilaCorreo(), calcula el siguiente cauXX mirando las filas actuales de #tbodyCorreos y ponlo en la columna 0 (ID_correo), dejando Comentario (columna 6) en "-" si lo deseas.
+
+Con eso ya queda alineado al 100% con tu captura de correos_autorizados.   
+correos_autorizados.jpg
+
+entrega los archivos index y code finales sólo para descargarlos
+
+Tus archivos finales están listos para descargar:
+
+index.html (para subir a tu repositorio en GitHub):
+
+Icono de HTML
+index
+ HTML 
+code.txt (con el código completo de Code.gs, en formato .txt para que puedas descargarlo y pegarlo directamente en Google Apps Script):
+
+Icono de TXT
+code
+// =====================================================================
+// API REST BACKEND - EDIFICIO SUCRE 774
+// =====================================================================
+
+// ---- CONFIGURACIÓN ----
+var COL_CORREO = 1;   // índice 0-based: columna B (Correo_Autorizado)
+var COL_ROL    = 4;   // columna E (Correo_Tipo)
+var COL_PIN    = 5;   // columna F (PIN)
+var DURACION_SESION_SEG = 21600; // 6 horas (máximo de CacheService)
+var MAX_INTENTOS = 5;            // intentos fallidos antes de bloquear
+var BLOQUEO_SEG  = 600;          // 10 minutos de bloqueo
+
+var NOMBRES_MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+// ---------------------------------------------------------------------
+// PUNTO DE ENTRADA
+// ---------------------------------------------------------------------
+function doPost(e) {
+  try {
+    var params = JSON.parse(e.postData.contents);
+    var action = params.action;
+    var data = params.data || {};
+    var token = params.token || "";
+    var resultado;
+
+    // Acciones públicas (sin sesión)
+    if (action === "iniciarSesion") {
+      resultado = iniciarSesionApi(data);
+    } else {
+      // Acciones protegidas
+      var sesion = obtenerSesion(token);
+      if (!sesion) {
+        resultado = { ok: false, sesionExpirada: true, error: "Tu sesión expiró. Ingresa nuevamente." };
+      } else {
+        switch (action) {
+          case "verificarSesion":
+            resultado = { ok: true, esAdmin: sesion.esAdmin, email: sesion.email };
+            break;
+          case "cerrarSesion":
+            CacheService.getScriptCache().remove("sess_" + token);
+            resultado = { ok: true };
+            break;
+          case "obtenerEstadoDepto":
+            resultado = obtenerEstadoDeptoApi(data.depto);
+            break;
+          case "obtenerTiposEgreso":
+            resultado = obtenerTiposEgresoApi();
+            break;
+          case "obtenerResumenEstadoPagos":
+            resultado = obtenerResumenEstadoPagosApi();
+            break;
+          case "registrarIngreso":
+            resultado = sesion.esAdmin ? registrarIngresoApi(data) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "registrarEgreso":
+            resultado = sesion.esAdmin ? registrarEgresoApi(data) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "listarIngresosAdmin":
+            resultado = sesion.esAdmin ? listarIngresosAdminApi() : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "eliminarIngreso":
+            resultado = sesion.esAdmin ? eliminarIngresoApi(data) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "listarEgresosAdmin":
+            resultado = sesion.esAdmin ? listarEgresosAdminApi() : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "eliminarEgreso":
+            resultado = sesion.esAdmin ? eliminarEgresoApi(data) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "listarCorreosAutorizados":
+            resultado = sesion.esAdmin ? listarCorreosAutorizadosApi() : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          case "guardarCorreosAutorizados":
+            resultado = sesion.esAdmin ? guardarCorreosAutorizadosApi(data, sesion.email) : { ok: false, error: "No tienes permisos de administrador." };
+            break;
+          default:
+            resultado = { ok: false, error: "Acción desconocida." };
+        }
+      }
+    }
+
+    return responder(resultado);
+  } catch (err) {
+    return responder({ ok: false, error: "Error en el servidor: " + err.toString() });
+  }
+}
+
+function doGet(e) {
+  return responder({ status: "API Activa - Edificio Sucre 774" });
+}
+
+function responder(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------------------------------------------------------------------
+// LOGIN / SESIONES
+// ---------------------------------------------------------------------
+function iniciarSesionApi(datos) {
+  try {
+    var correo = String(datos.correo || "").trim().toLowerCase();
+    var pin = String(datos.pin || "").trim();
+    if (!correo || !pin) return { ok: false, error: "Ingresa tu correo y tu PIN." };
+
+    var cache = CacheService.getScriptCache();
+    var claveIntentos = "intentos_" + correo;
+    var intentos = parseInt(cache.get(claveIntentos) || "0", 10);
+    if (intentos >= MAX_INTENTOS) {
+      return { ok: false, error: "Demasiados intentos fallidos. Espera 10 minutos e inténtalo de nuevo." };
+    }
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("correos_autorizados");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'correos_autorizados'." };
+
+    var data = sheet.getDataRange().getValues();
+    var encontrado = null;
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][COL_CORREO]).trim().toLowerCase() === correo) {
+        encontrado = data[i];
+        break;
+      }
+    }
+
+    var pinHoja = encontrado ? String(encontrado[COL_PIN] === undefined ? "" : encontrado[COL_PIN]).trim() : "";
+    if (!encontrado || !pinHoja || pinHoja !== pin) {
+      cache.put(claveIntentos, String(intentos + 1), BLOQUEO_SEG);
+      return { ok: false, error: "Correo o PIN incorrecto." };
+    }
+
+    cache.remove(claveIntentos);
+    var rol = String(encontrado[COL_ROL] || "").trim().toLowerCase();
+    var esAdmin = (rol === "administrador" || rol === "admin");
+
+    var token = Utilities.getUuid() + Utilities.getUuid();
+    cache.put("sess_" + token, JSON.stringify({ email: correo, esAdmin: esAdmin }), DURACION_SESION_SEG);
+
+    return { ok: true, token: token, email: correo, esAdmin: esAdmin };
+  } catch (err) {
+    return { ok: false, error: "Error al iniciar sesión: " + err.toString() };
+  }
+}
+
+function obtenerSesion(token) {
+  if (!token) return null;
+  var raw = CacheService.getScriptCache().get("sess_" + token);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+// ---------------------------------------------------------------------
+// UTILIDADES
+// ---------------------------------------------------------------------
+function construirMapaExcepciones(sheetExcepciones) {
+  var mapa = {};
+  if (!sheetExcepciones) return mapa;
+  var dataEx = sheetExcepciones.getDataRange().getValues();
+  for (var e = 1; e < dataEx.length; e++) {
+    var dpto = String(dataEx[e][1]).trim();
+    var mesKey = String(dataEx[e][2]).trim().toLowerCase();
+    var montoEx = parseFloat(dataEx[e][3]);
+    if (dpto && mesKey && !isNaN(montoEx)) {
+      if (!mapa[dpto]) mapa[dpto] = {};
+      mapa[dpto][mesKey] = montoEx;
+    }
+  }
+  return mapa;
+}
+
+function mesesEsperados(depto, cuotaBase, mapaExcepciones, limiteMeses, anio) {
+  var lista = [];
+  for (var m = 1; m <= limiteMeses; m++) {
+    var clave = NOMBRES_MESES[m - 1] + "-" + anio;
+    var monto = cuotaBase;
+    if (mapaExcepciones[depto] && mapaExcepciones[depto][clave] !== undefined) {
+      monto = mapaExcepciones[depto][clave];
+    }
+    lista.push({ mes: clave, monto: monto });
+  }
+  return lista;
+}
+
+function pagosDeptoAnio(depto, dataIngresos, anio) {
+  var pagos = [];
+  var sufijo = "-" + anio;
+  for (var j = 1; j < dataIngresos.length; j++) {
+    if (String(dataIngresos[j][1]).trim() === depto) {
+      var mes = String(dataIngresos[j][3]).trim().toLowerCase();
+      if (mes.slice(-sufijo.length) === sufijo) {
+        pagos.push({ mes: mes, monto: parseFloat(dataIngresos[j][4]) || 0 });
+      }
+    }
+  }
+  return pagos;
+}
+
+function calcularDeudaDeptoDetalle(depto, cuotaBase, mapaExcepciones, dataIngresos, limiteMeses, anio) {
+  var esperados = mesesEsperados(depto, cuotaBase, mapaExcepciones, limiteMeses, anio);
+  var totalDebido = 0, totalPagado = 0;
+  esperados.forEach(function(x) { totalDebido += x.monto; });
+  pagosDeptoAnio(depto, dataIngresos, anio).forEach(function(p) { totalPagado += p.monto; });
+  var deuda = totalDebido - totalPagado;
+  return { deudaTotal: deuda < 0 ? 0 : deuda };
+}
+
+function fechaATexto(valor) {
+  if (valor instanceof Date) {
+    return { texto: Utilities.formatDate(valor, "GMT-5", "dd/MM/yyyy"), ms: valor.getTime() };
+  }
+  var ms = 0;
+  if (valor) {
+    var d = new Date(valor);
+    if (!isNaN(d.getTime())) ms = d.getTime();
+  }
+  return { texto: String(valor), ms: ms };
+}
+
+function parseFechaISO(iso) {
+  var p = String(iso || "").split("-");
+  if (p.length !== 3) return null;
+  var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10), 12, 0, 0);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function siguienteId(sheet, prefijo) {
+  var ultimaFila = sheet.getLastRow();
+  var max = 0;
+  if (ultimaFila >= 2) {
+    var ids = sheet.getRange(2, 1, ultimaFila - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      var s = String(ids[i][0]).trim().toLowerCase();
+      if (s.indexOf(prefijo) === 0) {
+        var n = parseInt(s.substring(prefijo.length), 10);
+        if (!isNaN(n) && n > max) max = n;
+      }
+    }
+  }
+  var num = String(max + 1);
+  while (num.length < 6) num = "0" + num;
+  return prefijo + num;
+}
+
+// ---------------------------------------------------------------------
+// CONSULTA DE ESTADO
+// ---------------------------------------------------------------------
+function obtenerEstadoDeptoApi(deptoBuscado) {
+  try {
+    deptoBuscado = String(deptoBuscado || "").trim();
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetPropios = book.getSheetByName("Propietarios");
+    var sheetIngresos = book.getSheetByName("Ingresos");
+    var sheetResumen = book.getSheetByName("Resumen");
+    var sheetExcepciones = book.getSheetByName("Cuotas_Excepciones");
+    var sheetEgresos = book.getSheetByName("Egresos");
+
+    if (!sheetPropios || !sheetIngresos || !sheetResumen) {
+      return { error: "No se encontraron las hojas necesarias." };
+    }
+
+    var dataPropios = sheetPropios.getDataRange().getValues();
+    var dataIngresos = sheetIngresos.getDataRange().getValues();
+    var mapaExcepciones = construirMapaExcepciones(sheetExcepciones);
+
+    var hoy = new Date();
+    var anioActual = hoy.getFullYear();
+    var limiteMeses = hoy.getMonth() + 1;
+
+    var deudaTotalEdificio = 0;
+    for (var k = 1; k < dataPropios.length; k++) {
+      var dptoItem = String(dataPropios[k][1]).trim();
+      var cuotaItem = parseFloat(dataPropios[k][4]) || 0;
+      if (dptoItem) {
+        deudaTotalEdificio += calcularDeudaDeptoDetalle(dptoItem, cuotaItem, mapaExcepciones, dataIngresos, limiteMeses, anioActual).deudaTotal;
+      }
+    }
+
+    var propietario = "", cuotaBase = 0, deptoExiste = false;
+    for (var i = 1; i < dataPropios.length; i++) {
+      if (String(dataPropios[i][1]).trim() === deptoBuscado) {
+        propietario = dataPropios[i][2];
+        cuotaBase = parseFloat(dataPropios[i][4]) || 0;
+        deptoExiste = true;
+        break;
+      }
+    }
+    if (!deptoExiste) return { error: "El departamento ingresado no existe." };
+
+    var esperados = mesesEsperados(deptoBuscado, cuotaBase, mapaExcepciones, limiteMeses, anioActual);
+    var pagos = pagosDeptoAnio(deptoBuscado, dataIngresos, anioActual);
+
+    var totalPagado = 0;
+    pagos.forEach(function(p) { totalPagado += p.monto; });
+
+    var mesesPendientes = [];
+    var totalDebido = 0;
+    esperados.forEach(function(esp) {
+      totalDebido += esp.monto;
+      var pagadoMes = 0;
+      pagos.forEach(function(p) { if (p.mes === esp.mes) pagadoMes += p.monto; });
+      if (pagadoMes < esp.monto) mesesPendientes.push(esp.mes);
+    });
+
+    var deudaTotal = totalDebido - totalPagado;
+    if (deudaTotal < 0) deudaTotal = 0;
+
+    var listaPagos = [];
+    for (var j2 = 1; j2 < dataIngresos.length; j2++) {
+      if (String(dataIngresos[j2][1]).trim() === deptoBuscado) {
+        var f = fechaATexto(dataIngresos[j2][2]);
+        listaPagos.push({
+          tiempo: f.ms,
+          fecha: f.texto,
+          mes: String(dataIngresos[j2][3]),
+          monto: parseFloat(dataIngresos[j2][4]) || 0
+        });
+      }
+    }
+    listaPagos.sort(function(a, b) { return b.tiempo - a.tiempo; });
+
+    var saldoCajaEdificio = sheetResumen.getRange("B5").getValue();
+
+    var listaEgresos = [];
+    if (sheetEgresos) {
+      var dataEgr = sheetEgresos.getDataRange().getValues();
+      for (var g = 1; g < dataEgr.length; g++) {
+        var fe = fechaATexto(dataEgr[g][1]);
+        listaEgresos.push({
+          tiempo: fe.ms,
+          fecha: fe.texto,
+          tipo: String(dataEgr[g][2]),
+          monto: parseFloat(dataEgr[g][3]) || 0,
+          descripcion: String(dataEgr[g][4] || "-")
+        });
+      }
+      listaEgresos.sort(function(a, b) { return b.tiempo - a.tiempo; });
+    }
+
+    return {
+      propietario: propietario,
+      cuotaMensual: cuotaBase,
+      totalDebido: totalDebido,
+      totalPagado: totalPagado,
+      deudaTotal: deudaTotal,
+      mesesPendientes: deudaTotal > 0 ? mesesPendientes : [],
+      saldoCajaEdificio: saldoCajaEdificio,
+      deudaTotalEdificio: deudaTotalEdificio,
+      listaPagos: listaPagos,
+      listaEgresos: listaEgresos
+    };
+  } catch (err) {
+    return { error: "Error en el servidor: " + err.toString() };
+  }
+}
+
+// ---------------------------------------------------------------------
+// EGRESOS: TIPOS
+// ---------------------------------------------------------------------
+function obtenerTiposEgresoApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Egresos");
+    var tipos = [];
+    if (sheet) {
+      var data = sheet.getDataRange().getValues();
+      for (var i = 1; i < data.length; i++) {
+        var t = String(data[i][2] || "").trim();
+        if (t && tipos.indexOf(t) === -1) tipos.push(t);
+      }
+    }
+    tipos.sort();
+    return { ok: true, tipos: tipos };
+  } catch (err) {
+    return { ok: false, error: "Error en el servidor: " + err.toString() };
+  }
+}
+
+// ---------------------------------------------------------------------
+// REGISTRAR INGRESO (solo administrador)
+// ---------------------------------------------------------------------
+function registrarIngresoApi(datos) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+
+    var depto = String(datos.depto || "").trim();
+    var fecha = parseFechaISO(datos.fecha);
+    var mesNum = parseInt(datos.mes, 10);
+    var anio = parseInt(datos.anio, 10);
+    var monto = parseFloat(datos.monto);
+
+    if (!depto) return { ok: false, error: "Selecciona un departamento." };
+    if (!fecha) return { ok: false, error: "La fecha de pago no es válida." };
+    if (!(mesNum >= 1 && mesNum <= 12)) return { ok: false, error: "Mes no válido." };
+    if (!(anio >= 2020 && anio <= 2100)) return { ok: false, error: "Año no válido." };
+    if (isNaN(monto) || monto <= 0) return { ok: false, error: "Ingresa un monto mayor a 0." };
+
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetPropios = book.getSheetByName("Propietarios");
+    var sheetIngresos = book.getSheetByName("Ingresos");
+    if (!sheetPropios || !sheetIngresos) return { ok: false, error: "No se encontraron las hojas necesarias." };
+
+    var dataPropios = sheetPropios.getDataRange().getValues();
+    var propietario = null;
+    for (var i = 1; i < dataPropios.length; i++) {
+      if (String(dataPropios[i][1]).trim() === depto) { propietario = dataPropios[i][2]; break; }
+    }
+    if (propietario === null) return { ok: false, error: "El departamento no existe." };
+
+    var mesTexto = NOMBRES_MESES[mesNum - 1] + "-" + anio;
+
+    if (datos.confirmar !== true) {
+      var dataIng = sheetIngresos.getDataRange().getValues();
+      for (var j = 1; j < dataIng.length; j++) {
+        if (String(dataIng[j][1]).trim() === depto &&
+            String(dataIng[j][3]).trim().toLowerCase() === mesTexto) {
+          return { ok: false, duplicado: true, error: "Ya existe un pago registrado para " + depto + " en " + mesTexto + "." };
+        }
+      }
+    }
+
+    var nuevoId = siguienteId(sheetIngresos, "ing");
+    var fila = sheetIngresos.getLastRow() + 1;
+
+    sheetIngresos.getRange(fila, 4).setNumberFormat("@");
+    sheetIngresos.getRange(fila, 1, 1, 6).setValues([[
+      nuevoId, depto, fecha, mesTexto, monto, "Registrado desde el portal"
+    ]]);
+    sheetIngresos.getRange(fila, 3).setNumberFormat("d-mmm-yyyy");
+    SpreadsheetApp.flush();
+
+    var dd = fecha.getDate() < 10 ? "0" + fecha.getDate() : String(fecha.getDate());
+    var fechaRecibo = dd + " de " + NOMBRES_MESES[fecha.getMonth()] + " del " + fecha.getFullYear();
+
+    return {
+      ok: true,
+      mensaje: "Ingreso " + nuevoId + " registrado correctamente.",
+      datosRecibo: {
+        fecha: fechaRecibo,
+        propietario: String(propietario),
+        depto: depto.replace(/^D/i, ""),
+        mes: mesTexto,
+        monto: monto
+      }
+    };
+  } catch (err) {
+    return { ok: false, error: "Error al registrar el ingreso: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ---------------------------------------------------------------------
+// REGISTRAR EGRESO (solo administrador)
+// ---------------------------------------------------------------------
+function registrarEgresoApi(datos) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+
+    var fecha = parseFechaISO(datos.fecha);
+    var tipo = String(datos.tipo || "").trim();
+    var monto = parseFloat(datos.monto);
+    var desc = String(datos.descripcion || "").trim();
+
+    if (!fecha) return { ok: false, error: "La fecha del gasto no es válida." };
+    if (!tipo) return { ok: false, error: "Indica el tipo de egreso." };
+    if (isNaN(monto) || monto <= 0) return { ok: false, error: "Ingresa un monto mayor a 0." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Egresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Egresos'." };
+
+    var nuevoId = siguienteId(sheet, "egr");
+    var fila = sheet.getLastRow() + 1;
+
+    sheet.getRange(fila, 1, 1, 6).setValues([[
+      nuevoId, fecha, tipo, monto, desc || "-", "-"
+    ]]);
+    sheet.getRange(fila, 2).setNumberFormat("d/mmm/yyyy");
+    SpreadsheetApp.flush();
+
+    return { ok: true, mensaje: "Egreso " + nuevoId + " registrado correctamente." };
+  } catch (err) {
+    return { ok: false, error: "Error al registrar el egreso: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ---------------------------------------------------------------------
+// ELIMINAR INGRESO / EGRESO (solo administrador)
+// ---------------------------------------------------------------------
+function listarIngresosAdminApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Ingresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Ingresos'." };
+    var data = sheet.getDataRange().getValues();
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var id = String(data[i][0] || "").trim();
+      if (!id) continue;
+      var f = fechaATexto(data[i][2]);
+      items.push({
+        fila: i + 1,
+        id: id,
+        tiempo: f.ms,
+        fecha: f.texto,
+        depto: String(data[i][1] || "").trim(),
+        mes: String(data[i][3] || "").trim(),
+        monto: parseFloat(data[i][4]) || 0,
+        obs: String(data[i][5] || "")
+      });
+    }
+    items.sort(function(a, b) { return b.tiempo - a.tiempo || b.fila - a.fila; });
+    return { ok: true, items: items.slice(0, 80) };
+  } catch (err) {
+    return { ok: false, error: "Error al listar ingresos: " + err.toString() };
+  }
+}
+
+function eliminarIngresoApi(datos) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var idBuscado = String(datos.id || "").trim();
+    if (!idBuscado) return { ok: false, error: "ID de ingreso no válido." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Ingresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Ingresos'." };
+
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === idBuscado) {
+        sheet.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        return { ok: true, mensaje: "Ingreso " + idBuscado + " eliminado correctamente." };
+      }
+    }
+    return { ok: false, error: "No se encontró el ingreso " + idBuscado + "." };
+  } catch (err) {
+    return { ok: false, error: "Error al eliminar ingreso: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function listarEgresosAdminApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Egresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Egresos'." };
+    var data = sheet.getDataRange().getValues();
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var id = String(data[i][0] || "").trim();
+      if (!id) continue;
+      var f = fechaATexto(data[i][1]);
+      items.push({
+        fila: i + 1,
+        id: id,
+        tiempo: f.ms,
+        fecha: f.texto,
+        tipo: String(data[i][2] || "").trim(),
+        monto: parseFloat(data[i][3]) || 0,
+        descripcion: String(data[i][4] || "-")
+      });
+    }
+    items.sort(function(a, b) { return b.tiempo - a.tiempo || b.fila - a.fila; });
+    return { ok: true, items: items.slice(0, 80) };
+  } catch (err) {
+    return { ok: false, error: "Error al listar egresos: " + err.toString() };
+  }
+}
+
+function eliminarEgresoApi(datos) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var idBuscado = String(datos.id || "").trim();
+    if (!idBuscado) return { ok: false, error: "ID de egreso no válido." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Egresos");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'Egresos'." };
+
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === idBuscado) {
+        sheet.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        return { ok: true, mensaje: "Egreso " + idBuscado + " eliminado correctamente." };
+      }
+    }
+    return { ok: false, error: "No se encontró el egreso " + idBuscado + "." };
+  } catch (err) {
+    return { ok: false, error: "Error al eliminar egreso: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ---------------------------------------------------------------------
+// CORREOS AUTORIZADOS (solo administrador)
+// ---------------------------------------------------------------------
+function listarCorreosAutorizadosApi() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("correos_autorizados");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'correos_autorizados'." };
+    var data = sheet.getDataRange().getValues();
+    var headers = data.length > 0 ? data[0].map(function(h) { return String(h || ""); }) : [];
+    var filas = [];
+    for (var i = 1; i < data.length; i++) {
+      filas.push(data[i].map(function(c) { return c === null || c === undefined ? "" : String(c); }));
+    }
+    return { ok: true, headers: headers, filas: filas };
+  } catch (err) {
+    return { ok: false, error: "Error al leer correos_autorizados: " + err.toString() };
+  }
+}
+
+function guardarCorreosAutorizadosApi(datos, emailActual) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var filas = Array.isArray(datos.filas) ? datos.filas : [];
+    if (filas.length === 0) return { ok: false, error: "Debe existir al menos un registro." };
+
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("correos_autorizados");
+    if (!sheet) return { ok: false, error: "No se encontró la pestaña 'correos_autorizados'." };
+
+    var numCols = Math.max(sheet.getLastColumn(), 7);
+    var tieneAdminActivo = false;
+    var normalizadas = [];
+
+    for (var i = 0; i < filas.length; i++) {
+      var fila = filas[i].slice(0, numCols);
+      while (fila.length < numCols) fila.push("");
+
+      var correo = String(fila[COL_CORREO] || "").trim().toLowerCase();
+      var rol = String(fila[COL_ROL] || "").trim();
+      var rolLower = rol.toLowerCase();
+      var pin = String(fila[COL_PIN] || "").trim();
+
+      if (!correo) return { ok: false, error: "La fila " + (i + 1) + " no tiene Correo_Autorizado." };
+      if (!fila[0]) {
+        var n = i + 1;
+        fila[0] = "cau" + (n < 10 ? "0" + n : String(n));
+      }
+
+      fila[COL_CORREO] = correo;
+      fila[COL_ROL] = rol || "Propietario";
+      fila[COL_PIN] = pin;
+      if (rolLower === "administrador" || rolLower === "admin") tieneAdminActivo = true;
+
+      normalizadas.push(fila);
+    }
+
+    if (!tieneAdminActivo) {
+      return { ok: false, error: "Debe quedar al menos un usuario con rol Administrador." };
+    }
+
+    var maxFilas = sheet.getMaxRows();
+    if (maxFilas > 1) {
+      sheet.getRange(2, 1, maxFilas - 1, numCols).clearContent();
+    }
+    sheet.getRange(2, 1, normalizadas.length, numCols).setValues(normalizadas);
+    sheet.getRange(2, COL_PIN + 1, normalizadas.length, 1).setNumberFormat("@");
+    SpreadsheetApp.flush();
+
+    return { ok: true, mensaje: "Se guardaron " + normalizadas.length + " registros en correos_autorizados." };
+  } catch (err) {
+    return { ok: false, error: "Error al guardar correos_autorizados: " + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ---------------------------------------------------------------------
+// RESUMEN MATRICIAL PARA GRÁFICO ESTADO DE PAGOS
+// ---------------------------------------------------------------------
+function obtenerResumenEstadoPagosApi() {
+  try {
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetPropios = book.getSheetByName("Propietarios");
+    var sheetIngresos = book.getSheetByName("Ingresos");
+    var sheetResumen = book.getSheetByName("Resumen");
+    var sheetExcepciones = book.getSheetByName("Cuotas_Excepciones");
+
+    if (!sheetPropios || !sheetIngresos || !sheetResumen) {
+      return { ok: false, error: "No se encontraron las hojas necesarias." };
+    }
+
+    var dataPropios = sheetPropios.getDataRange().getValues();
+    var dataIngresos = sheetIngresos.getDataRange().getValues();
+    var mapaExcepciones = construirMapaExcepciones(sheetExcepciones);
+
+    var hoy = new Date();
+    var anioActual = hoy.getFullYear();
+    var limiteMeses = hoy.getMonth() + 1;
+    var etiquetasCortas = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SET","OCT","NOV","DIC"];
+    var sufijoAnio = String(anioActual).slice(-2);
+
+    var deptos = [];
+    var deudaTotalEdificio = 0;
+
+    for (var i = 1; i < dataPropios.length; i++) {
+      var dpto = String(dataPropios[i][1] || "").trim();
+      var cuotaBase = parseFloat(dataPropios[i][4]) || 0;
+      if (!dpto) continue;
+
+      var esperados = mesesEsperados(dpto, cuotaBase, mapaExcepciones, limiteMeses, anioActual);
+      var pagos = pagosDeptoAnio(dpto, dataIngresos, anioActual);
+
+      var totalPagado = 0;
+      pagos.forEach(function(p) { totalPagado += p.monto; });
+
+      var totalDebido = 0;
+      var estadosMes = [];
+      esperados.forEach(function(esp) {
+        totalDebido += esp.monto;
+        var pagadoMes = 0;
+        pagos.forEach(function(p) { if (p.mes === esp.mes) pagadoMes += p.monto; });
+        var alDia = pagadoMes >= esp.monto;
+        estadosMes.push(alDia);
+      });
+
+      var deudaDepto = totalDebido - totalPagado;
+      if (deudaDepto < 0) deudaDepto = 0;
+      deudaTotalEdificio += deudaDepto;
+
+      deptos.push({ depto: dpto, estados: estadosMes });
+    }
+
+    var primerIndiceDeuda = -1;
+    for (var m = 0; m < limiteMeses; m++) {
+      for (var d = 0; d < deptos.length; d++) {
+        if (!deptos[d].estados[m]) {
+          primerIndiceDeuda = m;
+          break;
+        }
+      }
+      if (primerIndiceDeuda !== -1) break;
+    }
+
+    var inicioIdx = primerIndiceDeuda !== -1 ? primerIndiceDeuda : (limiteMeses - 1);
+    var mesesCols = [];
+    for (var k = inicioIdx; k < limiteMeses; k++) {
+      mesesCols.push({
+        key: NOMBRES_MESES[k] + "-" + anioActual,
+        label: etiquetasCortas[k] + " " + sufijoAnio
+      });
+    }
+
+    var filas = deptos.map(function(item) {
+      return {
+        depto: item.depto,
+        estados: item.estados.slice(inicioIdx)
+      };
+    });
+
+    var fondoDisponible = parseFloat(sheetResumen.getRange("B5").getValue()) || 0;
+    var mesActualLabel = NOMBRES_MESES[limiteMeses - 1].charAt(0).toUpperCase() + NOMBRES_MESES[limiteMeses - 1].slice(1) + " " + anioActual;
+
+    return {
+      ok: true,
+      fondoDisponible: fondoDisponible,
+      deudaTotalEdificio: deudaTotalEdificio,
+      meses: mesesCols,
+      filas: filas,
+      rangoTexto: mesesCols.length > 0 ? (mesesCols[0].label + " - " + mesesCols[mesesCols.length - 1].label) : mesActualLabel,
+      actualizadoTexto: "Actualizado a " + mesActualLabel + " • Edificio Sucre 774 • Modo Móvil"
+    };
+  } catch (err) {
+    return { ok: false, error: "Error al generar resumen: " + err.toString() };
+  }
+}
+Nota rápida al desplegar
+En Google Apps Script: pega el contenido de code.txt en Code.gs, guarda y publica una nueva versión de la aplicación web (/exec).
+
+En GitHub: sube index.html reemplazando el anterior y verifica que API_URL apunte a tu URL /exec vigente.
+
+
+
+
+
+
+
+Gemini es una IA y puede cometer errores.
+
+Procesados y analizados en código
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -129,6 +1806,21 @@
     button.main-btn:hover { background-color: var(--btn-hover); }
     button.main-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
+    .btn-grafico {
+      width: 100%;
+      background-color: #1a365d;
+      color: #ffffff;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 12px;
+    }
+    .btn-grafico:hover { background-color: #2c5282; }
+
     #loginBox { display: block; }
     #appBox { display: none; }
     .login-error { display: none; background: #fff5f5; border: 1px solid #e53e3e; color: #c53030; padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-bottom: 15px; line-height: 1.4; }
@@ -139,17 +1831,22 @@
     .btn-logout { background: transparent; border: 1px solid var(--input-border); color: var(--label-color); padding: 5px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; white-space: nowrap; }
     .btn-logout:hover { background: var(--table-th-bg); }
 
-    .admin-panel { display: none; margin-top: 15px; padding: 12px; background: rgba(49, 130, 206, 0.08); border: 1px dashed var(--btn-bg); border-radius: 8px; }
+    .admin-panel { display: none; margin-top: 15px; margin-bottom: 10px; padding: 12px; background: rgba(49, 130, 206, 0.08); border: 1px dashed var(--btn-bg); border-radius: 8px; }
     .admin-panel-title { font-size: 13px; font-weight: bold; color: var(--btn-bg); text-transform: uppercase; margin-bottom: 8px; text-align: center; }
-    .admin-btn-group { display: flex; gap: 10px; }
-    .btn-admin-ingreso { flex: 1; background-color: #38a169; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .admin-btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-admin-ingreso { flex: 1; min-width: 130px; background-color: #38a169; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
     .btn-admin-ingreso:hover { background-color: #2f855a; }
-    .btn-admin-egreso { flex: 1; background-color: #e53e3e; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .btn-admin-egreso { flex: 1; min-width: 130px; background-color: #e53e3e; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
     .btn-admin-egreso:hover { background-color: #c53030; }
+    .btn-admin-del { flex: 1; min-width: 130px; background-color: #9b2c2c; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .btn-admin-del:hover { background-color: #742a2a; }
+    .btn-admin-correos { width: 100%; margin-top: 8px; background-color: #2b6cb0; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .btn-admin-correos:hover { background-color: #2c5282; }
 
     /* Modales */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); z-index: 1000; overflow-y: auto; padding: 15px; align-items: flex-start; justify-content: center; }
     .modal-box { background: var(--bg-container); color: var(--text-color); width: 100%; max-width: 440px; margin: 20px auto; padding: 20px; border-radius: 12px; box-shadow: var(--shadow); }
+    .modal-box-wide { max-width: 780px; }
     .modal-box h3 { margin: 0 0 14px 0; color: var(--heading-color); font-size: 19px; }
     .modal-box label { font-size: 14px; margin-bottom: 5px; }
     .modal-box select, .modal-box input.campo { padding: 11px; font-size: 16px; margin-bottom: 12px; }
@@ -162,10 +1859,27 @@
     [data-theme="dark"] .modal-msg.ok { background: #1c3829; color: #68d391; }
     .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
     .modal-actions button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
-    .btn-cancel { background: var(--table-th-bg); color: var(--text-color); }
+    .btn-cancel { background: var(--table-th-bg); color: var(--text-color); border: none; cursor: pointer; }
     .btn-save { background: var(--btn-bg); color: #fff; }
     .btn-save:hover { background: var(--btn-hover); }
     .modal-actions button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .admin-list-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .admin-list-table th { background: var(--table-th-bg); color: var(--table-th-color); padding: 7px 6px; text-align: left; white-space: nowrap; }
+    .admin-list-table td { padding: 6px 5px; border-bottom: 1px solid var(--table-td-border); vertical-align: middle; }
+    .admin-list-table input, .admin-list-table select {
+      width: 100%;
+      padding: 6px;
+      font-size: 13px;
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      background: var(--input-bg);
+      color: var(--input-text);
+      margin-bottom: 0;
+      min-width: 70px;
+    }
+    .btn-mini-del { background: #e53e3e; color: #fff; border: none; border-radius: 5px; padding: 5px 8px; font-size: 12px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+    .btn-mini-del:hover { background: #c53030; }
 
     /* ESTILOS PARA LA TARJETA DEL RECIBO */
     .recibo-preview-container {
@@ -193,59 +1907,15 @@
       padding-bottom: 10px;
       margin-bottom: 15px;
     }
-    .recibo-fecha {
-      font-style: italic;
-      font-size: 13px;
-      color: #2d3748;
-    }
-    .recibo-titulo-box {
-      border: 2px solid #2d3748;
-      padding: 4px 12px;
-      font-weight: bold;
-      font-size: 16px;
-      letter-spacing: 1px;
-      background: #fff;
-    }
-    .recibo-body-row {
-      font-size: 14px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .recibo-tabla {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 15px 0;
-      background: #fff;
-      font-size: 13px;
-    }
-    .recibo-tabla th, .recibo-tabla td {
-      border: 1px solid #2d3748;
-      padding: 6px 8px;
-      text-align: center;
-    }
-    .recibo-tabla th {
-      background: #edf2f7;
-      font-weight: bold;
-    }
-    .recibo-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-top: 15px;
-      font-size: 12px;
-      border-top: 1px dashed #cbd5e1;
-      padding-top: 10px;
-    }
-    .recibo-firma {
-      font-style: italic;
-    }
-    .recibo-marca {
-      font-size: 13px;
-      color: #a0aec0;
-      font-weight: bold;
-      letter-spacing: 0.5px;
-    }
+    .recibo-fecha { font-style: italic; font-size: 13px; color: #2d3748; }
+    .recibo-titulo-box { border: 2px solid #2d3748; padding: 4px 12px; font-weight: bold; font-size: 16px; letter-spacing: 1px; background: #fff; }
+    .recibo-body-row { font-size: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; }
+    .recibo-tabla { width: 100%; border-collapse: collapse; margin: 15px 0; background: #fff; font-size: 13px; }
+    .recibo-tabla th, .recibo-tabla td { border: 1px solid #2d3748; padding: 6px 8px; text-align: center; }
+    .recibo-tabla th { background: #edf2f7; font-weight: bold; }
+    .recibo-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 15px; font-size: 12px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+    .recibo-firma { font-style: italic; }
+    .recibo-marca { font-size: 13px; color: #a0aec0; font-weight: bold; letter-spacing: 0.5px; }
     .btn-whatsapp {
       background-color: #25d366;
       color: white;
@@ -361,6 +2031,7 @@
     </select>
 
     <button class="main-btn" onclick="consultarDepto()">Consultar Estado</button>
+    <button class="btn-grafico" onclick="abrirGraficoEstadoPagos()">📊 Gráfico Estado de Pagos</button>
 
     <div id="adminPanel" class="admin-panel">
       <div class="admin-panel-title">⚙️ Panel de Administración</div>
@@ -368,6 +2039,11 @@
         <button class="btn-admin-ingreso" onclick="registrarIngresoModal()">+ Registrar Ingreso</button>
         <button class="btn-admin-egreso" onclick="registrarEgresoModal()">- Registrar Egreso</button>
       </div>
+      <div class="admin-btn-group" style="margin-top: 8px;">
+        <button class="btn-admin-del" onclick="abrirEliminarModal('ingreso')">🗑️ Eliminar Ingreso</button>
+        <button class="btn-admin-del" onclick="abrirEliminarModal('egreso')">🗑️ Eliminar Egreso</button>
+      </div>
+      <button class="btn-admin-correos" onclick="abrirCorreosModal()">✉️ Correos Autorizados</button>
     </div>
 
     <div id="loader" class="loader">Consultando base de datos...</div>
@@ -475,7 +2151,7 @@
       <div id="contenedorReciboArea" style="display:none; margin-top: 20px;">
         <hr style="border: none; border-top: 1px dashed var(--table-td-border); margin: 15px 0;">
         <label style="text-align:center; margin-bottom: 8px;">🎫 Recibo Generado:</label>
-        
+
         <div class="recibo-preview-container">
           <div id="reciboPrintNode" class="recibo-card">
             <div class="recibo-header">
@@ -548,6 +2224,61 @@
     </div>
   </div>
 
+  <!-- MODAL: ELIMINAR INGRESO / EGRESO -->
+  <div id="modalEliminar" class="modal-overlay">
+    <div class="modal-box modal-box-wide">
+      <h3 id="tituloModalEliminar">Eliminar Registro</h3>
+      <div id="msgEliminar" class="modal-msg"></div>
+      <input type="text" id="filtroEliminar" class="campo" placeholder="Filtrar por ID, depto, mes, tipo, fecha o monto..." oninput="filtrarRegistrosEliminar()" style="padding:9px;font-size:14px;">
+      <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+        <table class="admin-list-table">
+          <thead id="theadEliminar"></thead>
+          <tbody id="tbodyEliminar"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button class="btn-cancel" onclick="cerrarModal('modalEliminar')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CORREOS AUTORIZADOS -->
+  <div id="modalCorreos" class="modal-overlay">
+    <div class="modal-box modal-box-wide">
+      <h3>✉️ Correos Autorizados</h3>
+      <div id="msgCorreos" class="modal-msg"></div>
+      <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+        <table class="admin-list-table">
+          <thead id="theadCorreos"></thead>
+          <tbody id="tbodyCorreos"></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-cancel" onclick="agregarFilaCorreo()" style="width:100%;padding:10px;margin-top:10px;border-radius:8px;font-weight:bold;">+ Agregar fila</button>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn-cancel" onclick="cerrarModal('modalCorreos')">Cerrar</button>
+        <button class="btn-save" id="btnGuardarCorreos" onclick="guardarCorreosModal()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GRÁFICO ESTADO DE PAGOS -->
+  <div id="modalGraficoPagos" class="modal-overlay">
+    <div class="modal-box modal-box-wide" style="max-width:540px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">📊 Gráfico Estado de Pagos</h3>
+        <button class="btn-cancel" onclick="cerrarModal('modalGraficoPagos')" style="padding:6px 12px;border-radius:6px;font-weight:bold;">✕</button>
+      </div>
+      <div id="msgGraficoPagos" class="modal-msg"></div>
+      <div style="text-align:center;overflow-x:auto;">
+        <canvas id="canvasResumenPagos" style="width:100%;height:auto;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.12);"></canvas>
+      </div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn-whatsapp" onclick="copiarGraficoPagos()" style="margin-top:0;">📋 Copiar Imagen</button>
+        <button class="btn-save" onclick="descargarGraficoPagos()">⬇️ Descargar PNG</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
     <div>Contacto: <a href="mailto:neilsalva.iconsult@gmail.com">neilsalva.iconsult@gmail.com</a></div>
     <div>WhatsApp: <a href="https://wa.me/51998781460" target="_blank">998 781 460</a></div>
@@ -557,12 +2288,14 @@
 
 <script>
   // ⚠️ REEMPLAZA ESTA URL CON LA URL DE TU APLICACIÓN WEB DE APPS SCRIPT (/exec)
-  var API_URL = "https://script.google.com/macros/s/AKfycbz1EiMbRAafxrpYGz6tKZf8qwXkWvIuJaaq08fwasqVzZK9pyt-pqkHQiSP_sYwHbZPdA/exec";
+  var API_URL = "https://script.google.com/macros/s/AKfycbxL9oedrlEtDPhZYrA1SUBvdFFP8CfTAO1jeJCKZgq3mLq_vjMFGSomWkzafbxVXBpfiA/exec";
 
   var tokenSesion = "";
   var egresosData = [];
+  var tipoEliminarActual = "ingreso";
+  var registrosEliminarCache = [];
+  var headersCorreosCache = ["ID_correo", "Correo_Autorizado", "Departamento", "Nombre_Propietario", "Correo_Tipo", "PIN", "Comentario"];
 
-  // Función genérica para conectar con la API REST de Apps Script
   function llamarAPI(action, data, callbackSuccess, callbackError) {
     var payload = {
       action: action,
@@ -573,14 +2306,10 @@
     fetch(API_URL, {
       method: "POST",
       mode: "cors",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     })
-    .then(function(response) {
-      return response.json();
-    })
+    .then(function(response) { return response.json(); })
     .then(function(res) {
       if (res && res.sesionExpirada) {
         mostrarLogin(res.error || "Tu sesión expiró.");
@@ -801,11 +2530,11 @@
         document.getElementById("recFmtFecha").innerText = "Magdalena del Mar, " + dRec.fecha;
         document.getElementById("recFmtPropietario").innerText = dRec.propietario;
         document.getElementById("recFmtDepto").innerText = dRec.depto;
-        
+
         var mesPartes = dRec.mes.split("-");
         var mesAbrev = mesPartes[0].substring(0, 3) + "-" + mesPartes[1];
         document.getElementById("recFmtMes").innerText = mesAbrev;
-        
+
         var montoFmt = dRec.monto.toFixed(2);
         document.getElementById("recFmtMonto").innerText = montoFmt;
         document.getElementById("recFmtTotal").innerText = montoFmt;
@@ -833,9 +2562,7 @@
     html2canvas(reciboElemento, { scale: 2, backgroundColor: "#f8f9fa" }).then(function(canvas) {
       canvas.toBlob(function(blob) {
         try {
-          navigator.clipboard.write([
-            new ClipboardItem({ "image/png": blob })
-          ]).then(function() {
+          navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function() {
             alert("¡Recibo copiado al portapapeles con éxito! Ya puedes pegarlo (Ctrl+V) en el chat de WhatsApp.");
           }).catch(function() {
             alert("No se pudo copiar automáticamente.");
@@ -847,7 +2574,7 @@
     });
   }
 
-  // --- EGRESOS ---
+  // --- REGISTRAR EGRESO ---
   function registrarEgresoModal() {
     document.getElementById("egrFecha").value = hoyISO();
     document.getElementById("egrTipo").value = "";
@@ -902,6 +2629,380 @@
     });
   }
 
+  // --- ELIMINAR INGRESO / EGRESO ---
+  function abrirEliminarModal(tipo) {
+    tipoEliminarActual = tipo;
+    document.getElementById("tituloModalEliminar").innerText = tipo === "ingreso" ? "🗑️ Eliminar Ingreso" : "🗑️ Eliminar Egreso";
+    document.getElementById("filtroEliminar").value = "";
+    mostrarMsgModal("msgEliminar", "", "");
+    document.getElementById("tbodyEliminar").innerHTML = "<tr><td colspan='6' style='text-align:center;'>Cargando...</td></tr>";
+    abrirModal("modalEliminar");
+
+    var accion = tipo === "ingreso" ? "listarIngresosAdmin" : "listarEgresosAdmin";
+    llamarAPI(accion, {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalEliminar")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgEliminar", "error", (res && res.error) || "No se pudo cargar la lista.");
+        return;
+      }
+      registrosEliminarCache = res.items || [];
+      renderTablaEliminar();
+    }, function(err) {
+      mostrarMsgModal("msgEliminar", "error", "Error al conectar con el servidor: " + err);
+    });
+  }
+
+  function filtrarRegistrosEliminar() { renderTablaEliminar(); }
+
+  function renderTablaEliminar() {
+    var q = (document.getElementById("filtroEliminar").value || "").trim().toLowerCase();
+    var thead = document.getElementById("theadEliminar");
+    var tbody = document.getElementById("tbodyEliminar");
+
+    if (tipoEliminarActual === "ingreso") {
+      thead.innerHTML = "<tr><th>ID</th><th>Depto</th><th>Fecha</th><th>Mes</th><th>Monto</th><th></th></tr>";
+    } else {
+      thead.innerHTML = "<tr><th>ID</th><th>Fecha</th><th>Tipo</th><th>Monto</th><th>Desc.</th><th></th></tr>";
+    }
+
+    var lista = registrosEliminarCache.filter(function(r) {
+      if (!q) return true;
+      var texto = tipoEliminarActual === "ingreso"
+        ? (r.id + " " + r.depto + " " + r.fecha + " " + r.mes + " " + r.monto)
+        : (r.id + " " + r.fecha + " " + r.tipo + " " + r.monto + " " + r.descripcion);
+      return texto.toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (lista.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>Sin registros.</td></tr>";
+      return;
+    }
+
+    tbody.innerHTML = lista.map(function(r) {
+      if (tipoEliminarActual === "ingreso") {
+        return "<tr><td>" + r.id + "</td><td>" + r.depto + "</td><td>" + r.fecha + "</td><td>" + r.mes + "</td><td>S/. " + r.monto.toFixed(2) + "</td><td><button class='btn-mini-del' onclick=\"confirmarEliminarRegistro('" + r.id + "')\">Eliminar</button></td></tr>";
+      }
+      return "<tr><td>" + r.id + "</td><td>" + r.fecha + "</td><td>" + r.tipo + "</td><td>S/. " + r.monto.toFixed(2) + "</td><td>" + r.descripcion + "</td><td><button class='btn-mini-del' onclick=\"confirmarEliminarRegistro('" + r.id + "')\">Eliminar</button></td></tr>";
+    }).join("");
+  }
+
+  function confirmarEliminarRegistro(id) {
+    if (!confirm("¿Seguro que deseas eliminar " + id + "? Esta acción borra la fila de Google Sheets.")) return;
+    var accion = tipoEliminarActual === "ingreso" ? "eliminarIngreso" : "eliminarEgreso";
+    llamarAPI(accion, { id: id }, function(res) {
+      if (sesionExpiradaEnModal(res, "modalEliminar")) return;
+      if (res.ok) {
+        mostrarMsgModal("msgEliminar", "ok", res.mensaje);
+        registrosEliminarCache = registrosEliminarCache.filter(function(x) { return x.id !== id; });
+        renderTablaEliminar();
+        refrescarConsultaSiHayDepto();
+      } else {
+        mostrarMsgModal("msgEliminar", "error", res.error || "No se pudo eliminar.");
+      }
+    }, function(err) {
+      mostrarMsgModal("msgEliminar", "error", "Error al conectar con el servidor: " + err);
+    });
+  }
+
+  // --- CORREOS AUTORIZADOS ---
+  function abrirCorreosModal() {
+    mostrarMsgModal("msgCorreos", "", "");
+    document.getElementById("tbodyCorreos").innerHTML = "<tr><td colspan='8' style='text-align:center;'>Cargando...</td></tr>";
+    abrirModal("modalCorreos");
+
+    llamarAPI("listarCorreosAutorizados", {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalCorreos")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgCorreos", "error", (res && res.error) || "No se pudo cargar correos_autorizados.");
+        return;
+      }
+      if (res.headers && res.headers.length >= 7) {
+        headersCorreosCache = res.headers;
+      }
+      renderTablaCorreos(res.filas || []);
+    }, function(err) {
+      mostrarMsgModal("msgCorreos", "error", "Error al conectar con el servidor: " + err);
+    });
+  }
+
+  function crearCeldaCorreo(c, val) {
+    var safeVal = String(val === undefined || val === null ? "" : val).replace(/"/g, "&quot;");
+    if (c === 4) {
+      var esAdmin = String(val || "").trim().toLowerCase() === "administrador" || String(val || "").trim().toLowerCase() === "admin";
+      return "<td><select data-col='4'><option value='Propietario'" + (!esAdmin ? " selected" : "") + ">Propietario</option><option value='Administrador'" + (esAdmin ? " selected" : "") + ">Administrador</option></select></td>";
+    }
+    var placeholder = "";
+    if (c === 0) placeholder = "cauXX";
+    else if (c === 1) placeholder = "correo@ejemplo.com";
+    else if (c === 2) placeholder = "D101";
+    else if (c === 5) placeholder = "PIN (opcional)";
+    return "<td><input type='text' data-col='" + c + "' value=\"" + safeVal + "\" placeholder='" + placeholder + "'></td>";
+  }
+
+  function renderTablaCorreos(filas) {
+    var numCols = Math.max(headersCorreosCache.length, 7);
+    var thead = document.getElementById("theadCorreos");
+    var thHtml = "";
+    for (var c = 0; c < numCols; c++) {
+      thHtml += "<th>" + (headersCorreosCache[c] || ("Col " + (c + 1))) + "</th>";
+    }
+    thHtml += "<th></th>";
+    thead.innerHTML = "<tr>" + thHtml + "</tr>";
+
+    var tbody = document.getElementById("tbodyCorreos");
+    tbody.innerHTML = filas.map(function(fila) {
+      var tds = "";
+      for (var c = 0; c < numCols; c++) {
+        tds += crearCeldaCorreo(c, fila[c]);
+      }
+      tds += "<td><button type='button' class='btn-mini-del' onclick='this.closest(\"tr\").remove()'>✕</button></td>";
+      return "<tr>" + tds + "</tr>";
+    }).join("");
+  }
+
+  function siguienteIdCau() {
+    var maxNum = 0;
+    document.querySelectorAll("#tbodyCorreos tr").forEach(function(tr) {
+      var inp = tr.querySelector("input[data-col='0']");
+      if (!inp) return;
+      var s = inp.value.trim().toLowerCase();
+      if (s.indexOf("cau") === 0) {
+        var n = parseInt(s.substring(3), 10);
+        if (!isNaN(n) && n > maxNum) maxNum = n;
+      }
+    });
+    var next = maxNum + 1;
+    return "cau" + (next < 10 ? "0" + next : String(next));
+  }
+
+  function agregarFilaCorreo() {
+    var numCols = Math.max(headersCorreosCache.length, 7);
+    var nuevoId = siguienteIdCau();
+    var tbody = document.getElementById("tbodyCorreos");
+    var tr = document.createElement("tr");
+    var html = "";
+    for (var c = 0; c < numCols; c++) {
+      var valInit = c === 0 ? nuevoId : (c === 4 ? "Propietario" : (c === 6 ? "-" : ""));
+      html += crearCeldaCorreo(c, valInit);
+    }
+    html += "<td><button type='button' class='btn-mini-del' onclick='this.closest(\"tr\").remove()'>✕</button></td>";
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  }
+
+  function guardarCorreosModal() {
+    var filas = [];
+    document.querySelectorAll("#tbodyCorreos tr").forEach(function(tr) {
+      var campos = tr.querySelectorAll("input[data-col], select[data-col]");
+      var fila = [];
+      campos.forEach(function(el) { fila.push(el.value.trim()); });
+      if (fila.some(function(v) { return v !== ""; })) filas.push(fila);
+    });
+
+    var btn = document.getElementById("btnGuardarCorreos");
+    btn.disabled = true;
+    btn.innerText = "Guardando...";
+    mostrarMsgModal("msgCorreos", "", "");
+
+    llamarAPI("guardarCorreosAutorizados", { filas: filas }, function(res) {
+      btn.disabled = false;
+      btn.innerText = "Guardar cambios";
+      if (sesionExpiradaEnModal(res, "modalCorreos")) return;
+      if (res.ok) {
+        mostrarMsgModal("msgCorreos", "ok", res.mensaje);
+      } else {
+        mostrarMsgModal("msgCorreos", "error", res.error || "No se pudo guardar.");
+      }
+    }, function(err) {
+      btn.disabled = false;
+      btn.innerText = "Guardar cambios";
+      mostrarMsgModal("msgCorreos", "error", "Error al conectar con el servidor: " + err);
+    });
+  }
+
+  // --- GRÁFICO ESTADO DE PAGOS ---
+  function abrirGraficoEstadoPagos() {
+    mostrarMsgModal("msgGraficoPagos", "ok", "Generando gráfico actualizado...");
+    abrirModal("modalGraficoPagos");
+
+    llamarAPI("obtenerResumenEstadoPagos", {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalGraficoPagos")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgGraficoPagos", "error", (res && res.error) || "No se pudo obtener el resumen.");
+        return;
+      }
+      mostrarMsgModal("msgGraficoPagos", "", "");
+      dibujarResumenEstadoPagos(res);
+    }, function(err) {
+      mostrarMsgModal("msgGraficoPagos", "error", "Error al conectar con el servidor: " + err);
+    });
+  }
+
+  function dibujarResumenEstadoPagos(datos) {
+    var canvas = document.getElementById("canvasResumenPagos");
+    var meses = datos.meses || [];
+    var filas = datos.filas || [];
+    var cols = meses.length;
+
+    var width = Math.max(780, 220 + cols * 92);
+    var rowH = 68;
+    var headerH = 335;
+    var footerH = 110;
+    var height = headerH + 48 + Math.max(filas.length, 1) * rowH + footerH;
+
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#f2f4f7";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(24, 24, width - 48, height - 48);
+
+    // Ícono edificio + título
+    ctx.fillStyle = "#dbeafe";
+    ctx.fillRect(56, 56, 58, 58);
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(70, 68, 30, 34);
+
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 28px Segoe UI, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("RESUMEN DE ESTADO DE PAGOS - EDIFICIO SUCRE 774", 132, 84);
+
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "19px Segoe UI, sans-serif";
+    ctx.fillText("Visualización mensual desde el mes con deuda (" + (datos.rangoTexto || "") + ")", 132, 114);
+
+    // Tarjetas superiores
+    var cardGap = 24;
+    var cardW = (width - 112 - cardGap) / 2;
+    var cardH = 136;
+
+    ctx.fillStyle = "#0f355e";
+    ctx.fillRect(56, 148, cardW, cardH);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 16px Segoe UI, sans-serif";
+    ctx.fillText("FONDO DISPONIBLE DEL EDIFICIO", 80, 188);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 36px Segoe UI, sans-serif";
+    ctx.fillText("S/. " + Number(datos.fondoDisponible || 0).toFixed(2), 80, 246);
+
+    var xCard2 = 56 + cardW + cardGap;
+    ctx.fillStyle = "#6b1515";
+    ctx.fillRect(xCard2, 148, cardW, cardH);
+    ctx.fillStyle = "#fca5a5";
+    ctx.font = "bold 16px Segoe UI, sans-serif";
+    ctx.fillText("DEUDA TOTAL ACUMULADA DEL EDIFICIO", xCard2 + 24, 188);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 36px Segoe UI, sans-serif";
+    ctx.fillText("S/. " + Number(datos.deudaTotalEdificio || 0).toFixed(2), xCard2 + 24, 238);
+    ctx.fillStyle = "#fecaca";
+    ctx.font = "italic 14px Segoe UI, sans-serif";
+    ctx.fillText("Por Propietarios con cuotas de Mantenimiento pendientes de pago", xCard2 + 24, 268);
+
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 18px Segoe UI, sans-serif";
+    ctx.fillText("DEPARTAMENTOS Y MESES CON DEUDA", 56, 318);
+
+    // Encabezado matriz
+    var tableX = 56;
+    var tableY = headerH;
+    var deptColW = 140;
+    var cellW = (width - 112 - deptColW) / Math.max(cols, 1);
+
+    ctx.fillStyle = "#e5e7eb";
+    ctx.fillRect(tableX, tableY, width - 112, 48);
+
+    ctx.fillStyle = "#374151";
+    ctx.font = "bold 15px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("DEPARTAMENTO", tableX + deptColW / 2, tableY + 30);
+
+    meses.forEach(function(m, idx) {
+      var cx = tableX + deptColW + idx * cellW + cellW / 2;
+      ctx.fillText(m.label, cx, tableY + 30);
+    });
+
+    // Filas
+    filas.forEach(function(fila, rIdx) {
+      var ry = tableY + 48 + rIdx * rowH;
+      ctx.fillStyle = rIdx % 2 === 0 ? "#ffffff" : "#f9fafb";
+      ctx.fillRect(tableX, ry, width - 112, rowH);
+
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tableX, ry, width - 112, rowH);
+
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(tableX + 18, ry + 14, deptColW - 36, rowH - 28);
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 18px Segoe UI, sans-serif";
+      ctx.fillText(fila.depto, tableX + deptColW / 2, ry + rowH / 2 + 6);
+
+      (fila.estados || []).forEach(function(alDia, cIdx) {
+        var bx = tableX + deptColW + cIdx * cellW + 8;
+        var by = ry + 10;
+        var bw = cellW - 16;
+        var bh = rowH - 20;
+
+        ctx.fillStyle = alDia ? "#dcfce7" : "#fee2e2";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = alDia ? "#86efac" : "#fca5a5";
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = alDia ? "#15803d" : "#b91c1c";
+        ctx.font = "bold 15px Segoe UI, sans-serif";
+        ctx.fillText(alDia ? "✓" : "⚠", bx + bw / 2, by + 20);
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.fillText(alDia ? "AL DÍA" : "DEUDA", bx + bw / 2, by + 39);
+      });
+    });
+
+    // Pie de leyenda
+    var fy = tableY + 48 + filas.length * rowH + 28;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#dcfce7";
+    ctx.fillRect(tableX, fy, 110, 36);
+    ctx.fillStyle = "#15803d";
+    ctx.font = "bold 15px Segoe UI, sans-serif";
+    ctx.fillText("✓ AL DÍA", tableX + 18, fy + 24);
+
+    ctx.fillStyle = "#fee2e2";
+    ctx.fillRect(tableX + 126, fy, 116, 36);
+    ctx.fillStyle = "#b91c1c";
+    ctx.fillText("⚠ DEUDA", tableX + 144, fy + 24);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "16px Segoe UI, sans-serif";
+    ctx.fillText(datos.actualizadoTexto || "", width - 56, fy + 24);
+  }
+
+  function descargarGraficoPagos() {
+    var canvas = document.getElementById("canvasResumenPagos");
+    var a = document.createElement("a");
+    a.download = "resumenEstadoPagos_Sucre774.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  }
+
+  function copiarGraficoPagos() {
+    var canvas = document.getElementById("canvasResumenPagos");
+    canvas.toBlob(function(blob) {
+      if (!blob || !navigator.clipboard || !window.ClipboardItem) {
+        alert("Tu navegador no permite copiar la imagen; usa Descargar PNG.");
+        return;
+      }
+      navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+        .then(function() { alert("¡Gráfico copiado al portapapeles!"); })
+        .catch(function() { alert("No se pudo copiar automáticamente; usa Descargar PNG."); });
+    }, "image/png");
+  }
+
+  // --- CONSULTA DE ESTADO ---
   function consultarDepto() {
     var depto = document.getElementById("deptoSelect").value;
     if (!depto) {
@@ -974,8 +3075,7 @@
       tbodyPagos.innerHTML = "<tr><td colspan='3' style='text-align:center;'>No se registran pagos este año.</td></tr>";
     } else {
       res.listaPagos.forEach(function(pago) {
-        var fila = "<tr><td>" + pago.fecha + "</td><td>" + pago.mes + "</td><td>S/. " + pago.monto.toFixed(2) + "</td></tr>";
-        tbodyPagos.innerHTML += fila;
+        tbodyPagos.innerHTML += "<tr><td>" + pago.fecha + "</td><td>" + pago.mes + "</td><td>S/. " + pago.monto.toFixed(2) + "</td></tr>";
       });
     }
 
@@ -1039,3 +3139,5 @@
 </script>
 </body>
 </html>
+index.html
+Mostrando index.html.
