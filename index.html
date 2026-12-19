@@ -165,6 +165,8 @@
     .btn-admin-del:hover { background-color: #742a2a; }
     .btn-admin-correos { width: 100%; margin-top: 8px; background-color: #2b6cb0; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
     .btn-admin-correos:hover { background-color: #2c5282; }
+    .btn-admin-morosos { width: 100%; margin-top: 8px; background-color: #b7791f; color: white; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .btn-admin-morosos:hover { background-color: #975a16; }
 
     /* Modales */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); z-index: 1000; overflow-y: auto; padding: 15px; align-items: flex-start; justify-content: center; }
@@ -203,6 +205,78 @@
     }
     .btn-mini-del { background: #e53e3e; color: #fff; border: none; border-radius: 5px; padding: 5px 8px; font-size: 12px; cursor: pointer; font-weight: bold; white-space: nowrap; }
     .btn-mini-del:hover { background: #c53030; }
+
+    /* Estilos Tabla de Morosos & WhatsApp */
+    .masivo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: rgba(37, 211, 102, 0.12);
+      border: 1px solid #25d366;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .btn-wa-sm {
+      background-color: #25d366;
+      color: #fff;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .btn-wa-sm:hover { background-color: #1da851; }
+    .btn-wa-disabled {
+      background-color: #cbd5e0;
+      color: #4a5568;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+      white-space: nowrap;
+    }
+    .btn-masivo {
+      background-color: #1a365d;
+      color: #fff;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-masivo:hover { background-color: #2c5282; }
+    .btn-masivo:disabled { opacity: 0.5; cursor: not-allowed; }
+    .masivo-queue {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--table-th-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .masivo-queue.active { display: block; }
+    .badge-deuda {
+      display: inline-block;
+      background: #fee2e2;
+      color: #c53030;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 11px;
+    }
 
     /* ESTILOS PARA LA TARJETA DEL RECIBO */
     .recibo-preview-container {
@@ -367,6 +441,7 @@
         <button class="btn-admin-del" onclick="abrirEliminarModal('egreso')">🗑️ Eliminar Egreso</button>
       </div>
       <button class="btn-admin-correos" onclick="abrirCorreosModal()">✉️ Correos Autorizados</button>
+      <button class="btn-admin-morosos" onclick="abrirTablaMorososModal()">📲 Tabla de Morosos / Avisos WhatsApp</button>
     </div>
 
     <div id="loader" class="loader">Consultando base de datos...</div>
@@ -584,6 +659,65 @@
     </div>
   </div>
 
+  <!-- MODAL: TABLA DE MOROSOS / AVISOS WHATSAPP -->
+  <div id="modalMorosos" class="modal-overlay">
+    <div class="modal-box modal-box-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">📲 Tabla de Morosos — Avisos WhatsApp</h3>
+        <button class="btn-cancel" onclick="cerrarModal('modalMorosos')" style="padding:6px 12px;border-radius:6px;font-weight:bold;">✕</button>
+      </div>
+      <div id="msgMorosos" class="modal-msg"></div>
+
+      <!-- Opción 2: Aviso masivo (> 1 mes de deuda) -->
+      <div class="masivo-bar">
+        <div>
+          <strong>Envío masivo (&gt; 1 mes de deuda):</strong>
+          <span id="contadorMasivo">0 departamento(s)</span>
+        </div>
+        <button id="btnIniciarMasivo" class="btn-masivo" onclick="iniciarEnvioMasivo()" disabled>
+          🚀 Enviar aviso masivo por WhatsApp
+        </button>
+      </div>
+
+      <!-- Cola interactiva para enviar uno a uno sin bloqueo de ventanas emergentes -->
+      <div id="colaMasivo" class="masivo-queue">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div id="estadoColaMasivo"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a id="btnAbrirSiguienteWA" class="btn-wa-sm" target="_blank" rel="noopener" onclick="avanzarColaMasivo()">
+              📲 Abrir WhatsApp y siguiente
+            </a>
+            <button type="button" class="btn-cancel" onclick="saltarColaMasivo()" style="padding:6px 10px;border-radius:6px;font-size:12px;font-weight:bold;">Omitir</button>
+            <button type="button" class="btn-cancel" onclick="cancelarColaMasivo()" style="padding:6px 10px;border-radius:6px;font-size:12px;font-weight:bold;">Finalizar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Opción 1: Envío manual por departamento -->
+      <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+        <table class="admin-list-table">
+          <thead>
+            <tr>
+              <th>Dpto</th>
+              <th>Propietario</th>
+              <th>Celular</th>
+              <th>Meses adeudados</th>
+              <th>Deuda (S/.)</th>
+              <th>Aviso</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMorosos">
+            <tr><td colspan="6" style="text-align:center;">Sin datos</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn-cancel" onclick="cerrarModal('modalMorosos')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: GRÁFICO ESTADO DE PAGOS -->
   <div id="modalGraficoPagos" class="modal-overlay">
     <div class="modal-box modal-box-wide" style="max-width:540px;">
@@ -611,13 +745,16 @@
 
 <script>
   // ⚠️ REEMPLAZA ESTA URL CON LA URL DE TU APLICACIÓN WEB DE APPS SCRIPT (/exec)
-  var API_URL = "https://script.google.com/macros/s/AKfycbxL9oedrlEtDPhZYrA1SUBvdFFP8CfTAO1jeJCKZgq3mLq_vjMFGSomWkzafbxVXBpfiA/exec";
+  var API_URL = "https://script.google.com/macros/s/AKfycbzDdh2f57YyjR_ORGYrAtNb_ChyFjlbh6_JTW8XMtyXoI-Pi-hBfJ2EEGYSolbTqtndqA/exec";
 
   var tokenSesion = "";
   var egresosData = [];
   var tipoEliminarActual = "ingreso";
   var registrosEliminarCache = [];
   var headersCorreosCache = ["ID_correo", "Correo_Autorizado", "Departamento", "Nombre_Propietario", "Correo_Tipo", "PIN", "Comentario"];
+  var listaMorososCache = [];
+  var colaMasivoActual = [];
+  var indiceColaMasivo = 0;
 
   function llamarAPI(action, data, callbackSuccess, callbackError) {
     var payload = {
@@ -790,6 +927,111 @@
       return true;
     }
     return false;
+  }
+
+  // --- TABLA DE MOROSOS / AVISOS WHATSAPP ---
+  function formatearMesAnioUI(mesKey) {
+    var s = String(mesKey || "").trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+  }
+
+  function abrirTablaMorososModal() {
+    cancelarColaMasivo();
+    mostrarMsgModal("msgMorosos", "ok", "Consultando departamentos con deuda...");
+    document.getElementById("tbodyMorosos").innerHTML = "<tr><td colspan='6' style='text-align:center;'>Cargando...</td></tr>";
+    document.getElementById("btnIniciarMasivo").disabled = true;
+    document.getElementById("contadorMasivo").innerText = "0 departamento(s)";
+    abrirModal("modalMorosos");
+
+    llamarAPI("listarMorososWhatsApp", {}, function(res) {
+      if (sesionExpiradaEnModal(res, "modalMorosos")) return;
+      if (!res || !res.ok) {
+        mostrarMsgModal("msgMorosos", "error", (res && res.error) || "No se pudo obtener la lista de morosos.");
+        document.getElementById("tbodyMorosos").innerHTML = "<tr><td colspan='6' style='text-align:center;'>Error al cargar.</td></tr>";
+        return;
+      }
+      listaMorososCache = res.morosos || [];
+      mostrarMsgModal("msgMorosos", "ok", "Corte al " + (res.fechaCorte || "hoy") + " • Departamentos con deuda: " + listaMorososCache.length);
+      renderTablaMorosos(listaMorososCache);
+    }, function(err) {
+      mostrarMsgModal("msgMorosos", "error", "Error al conectar con el servidor: " + err);
+    });
+  }
+
+  function renderTablaMorosos(lista) {
+    var tbody = document.getElementById("tbodyMorosos");
+    var contador = document.getElementById("contadorMasivo");
+    var btnMasivo = document.getElementById("btnIniciarMasivo");
+
+    if (!lista.length) {
+      tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:#38a169;font-weight:bold;'>✓ No hay departamentos con deuda pendiente.</td></tr>";
+      contador.innerText = "0 departamento(s)";
+      btnMasivo.disabled = true;
+      return;
+    }
+
+    var elegibles = lista.filter(function(m) { return m.cantidadMeses > 1 && m.whatsappUrl; });
+    contador.innerText = elegibles.length + " departamento(s) con celular válido";
+    btnMasivo.disabled = elegibles.length === 0;
+
+    tbody.innerHTML = lista.map(function(m) {
+      var mesesTxt = (m.mesesPendientes || []).map(formatearMesAnioUI).join("; ");
+      var btnHtml = m.whatsappUrl
+        ? "<a href='" + m.whatsappUrl + "' target='_blank' rel='noopener' class='btn-wa-sm'>💬 Enviar</a>"
+        : "<span class='btn-wa-disabled'>Sin celular</span>";
+
+      return "<tr>" +
+        "<td><strong>" + m.depto + "</strong></td>" +
+        "<td>" + m.propietario + "</td>" +
+        "<td>" + (m.celularRaw || "-") + "</td>" +
+        "<td><span class='badge-deuda'>" + m.cantidadMeses + " mes(es)</span><div style='font-size:11px;margin-top:2px;'>" + mesesTxt + "</div></td>" +
+        "<td><strong>S/. " + Number(m.deudaTotal).toFixed(2) + "</strong></td>" +
+        "<td>" + btnHtml + "</td>" +
+      "</tr>";
+    }).join("");
+  }
+
+  function iniciarEnvioMasivo() {
+    colaMasivoActual = listaMorososCache.filter(function(m) { return m.cantidadMeses > 1 && m.whatsappUrl; });
+    if (!colaMasivoActual.length) return;
+    indiceColaMasivo = 0;
+    document.getElementById("colaMasivo").classList.add("active");
+    actualizarVistaColaMasivo();
+  }
+
+  function actualizarVistaColaMasivo() {
+    var estado = document.getElementById("estadoColaMasivo");
+    var btnWA = document.getElementById("btnAbrirSiguienteWA");
+
+    if (indiceColaMasivo >= colaMasivoActual.length) {
+      estado.innerHTML = "✅ <strong>Envío masivo finalizado.</strong> Todos los avisos fueron recorridos.";
+      btnWA.style.display = "none";
+      return;
+    }
+
+    var item = colaMasivoActual[indiceColaMasivo];
+    estado.innerHTML = "(" + (indiceColaMasivo + 1) + "/" + colaMasivoActual.length + ") Listo para enviar a <strong>" + item.depto + " — " + item.propietario + "</strong> (" + item.cantidadMeses + " meses, S/. " + Number(item.deudaTotal).toFixed(2) + ")";
+    btnWA.href = item.whatsappUrl;
+    btnWA.style.display = "inline-flex";
+  }
+
+  function avanzarColaMasivo() {
+    setTimeout(function() {
+      indiceColaMasivo++;
+      actualizarVistaColaMasivo();
+    }, 250);
+  }
+
+  function saltarColaMasivo() {
+    indiceColaMasivo++;
+    actualizarVistaColaMasivo();
+  }
+
+  function cancelarColaMasivo() {
+    colaMasivoActual = [];
+    indiceColaMasivo = 0;
+    var el = document.getElementById("colaMasivo");
+    if (el) el.classList.remove("active");
   }
 
   // --- REGISTRAR INGRESO Y RECIBO VISUAL ---
@@ -1201,7 +1443,6 @@
     var filas = datos.filas || [];
     var cols = Math.max(meses.length, 1);
 
-    // Ancho base generoso para que títulos y tarjetas no se recorten
     var deptColW = 145;
     var minCellW = 92;
     var outerPad = 24;
@@ -1211,7 +1452,6 @@
     var cardAreaX = outerPad + innerPad;
     var cardAreaW = width - cardAreaX * 2;
 
-    // Medir altura dinámica del encabezado y tarjetas
     var probe = document.createElement("canvas").getContext("2d");
     var cardGap = 24;
     var cardW = (cardAreaW - cardGap) / 2;
@@ -1242,22 +1482,18 @@
     canvas.height = height;
     var ctx = canvas.getContext("2d");
 
-    // Fondo general
     ctx.fillStyle = "#f2f4f7";
     ctx.fillRect(0, 0, width, height);
 
-    // Tarjeta contenedora
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(outerPad, outerPad, width - outerPad * 2, height - outerPad * 2);
 
-    // Ícono edificio
     ctx.fillStyle = "#dbeafe";
     ctx.fillRect(cardAreaX, 56, 58, 58);
     ctx.strokeStyle = "#1d4ed8";
     ctx.lineWidth = 2;
     ctx.strokeRect(cardAreaX + 14, 68, 30, 34);
 
-    // Título y subtítulo ajustados sin corte
     var textX = cardAreaX + 76;
     var textMaxW = cardAreaW - 76;
     ctx.fillStyle = "#111827";
@@ -1267,7 +1503,6 @@
     var subTexto = "Visualización mensual desde el mes con deuda (" + (datos.rangoTexto || "") + ")";
     dibujarTextoAjustado(ctx, subTexto, textX, 114, textMaxW, 18, "", "left");
 
-    // Tarjeta 1: Fondo disponible
     ctx.fillStyle = "#0f355e";
     ctx.fillRect(cardAreaX, cardTop, cardW, cardH);
     ctx.fillStyle = "#cbd5e1";
@@ -1280,7 +1515,6 @@
     ctx.fillStyle = "#ffffff";
     dibujarTextoAjustado(ctx, "S/. " + Number(datos.fondoDisponible || 0).toFixed(2), cardAreaX + 22, montoY, cardInnerW, montoFont, "bold", "left");
 
-    // Tarjeta 2: Deuda total
     var xCard2 = cardAreaX + cardW + cardGap;
     ctx.fillStyle = "#6b1515";
     ctx.fillRect(xCard2, cardTop, cardW, cardH);
@@ -1298,13 +1532,11 @@
       ctx.fillText(ln, xCard2 + 22, subY + i * 17);
     });
 
-    // Etiqueta sección
     ctx.fillStyle = "#111827";
     ctx.font = "bold 18px Segoe UI, sans-serif";
     ctx.textAlign = "left";
     ctx.fillText("DEPARTAMENTOS Y MESES CON DEUDA", tableX, secLabelY);
 
-    // Encabezado matriz
     ctx.fillStyle = "#e5e7eb";
     ctx.fillRect(tableX, tableY, cardAreaW, headerRowH);
 
@@ -1317,7 +1549,6 @@
       dibujarTextoAjustado(ctx, m.label, cx, tableY + 30, cellW - 10, 14, "bold", "center");
     });
 
-    // Filas
     filas.forEach(function(fila, rIdx) {
       var ry = tableY + headerRowH + rIdx * rowH;
       ctx.fillStyle = rIdx % 2 === 0 ? "#ffffff" : "#f9fafb";
@@ -1352,7 +1583,6 @@
       });
     });
 
-    // Pie de leyenda (en su propia fila limpia, sin superposición)
     var legY = footerTop;
     ctx.textAlign = "left";
 
@@ -1367,7 +1597,6 @@
     ctx.fillStyle = "#b91c1c";
     ctx.fillText("⚠ DEUDA", tableX + 144, legY + 24);
 
-    // Texto de actualización debajo de la leyenda si no cabe en la misma línea
     var actualText = datos.actualizadoTexto || "";
     var rightStart = tableX + 262;
     var rightAvail = width - outerPad - innerPad - rightStart;
